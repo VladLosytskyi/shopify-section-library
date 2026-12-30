@@ -1,0 +1,794 @@
+{%- comment -%}
+  Lib Comparison
+  Two-column "us vs. them" table, with an explainer list beside it on desktop.
+{%- endcomment -%}
+
+{%- liquid
+  assign sid = 'lib-cmp-' | append: section.id
+  if section.settings.brand_image != blank
+    assign brand_img = section.settings.brand_image | image_url: width: 400
+  else
+    assign brand_img = section.settings.brand_image_url
+  endif
+  if section.settings.other_image != blank
+    assign other_img = section.settings.other_image | image_url: width: 400
+  else
+    assign other_img = section.settings.other_image_url
+  endif
+-%}
+
+{%- style -%}
+  #{{ sid }}, #{{ sid }} * { box-sizing: border-box; }
+  #{{ sid }} {
+    --cmp-accent: {{ section.settings.brand_col_bg }};
+    --cmp-light: {{ section.settings.light_color }};
+    background: linear-gradient(180deg, {{ section.settings.bg_top }} 0%, {{ section.settings.bg_bottom }} 100%);
+    padding: {{ section.settings.pad_mobile }}px 20px;
+  }
+
+  #{{ sid }} .cmp-grid {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- Headline ---------- */
+  #{{ sid }} .cmp-title {
+    font-size: 24px !important;
+    font-weight: 500 !important;
+    line-height: 1.25 !important;
+    letter-spacing: -0.01em !important;
+    color: var(--cmp-light) !important;
+    text-align: center;
+    margin: 0 auto 22px !important;
+    max-width: 300px;
+  }
+
+  /* ---------- Table ---------- */
+  #{{ sid }} .cmp-table {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 8px;
+  }
+
+  #{{ sid }} .cmp-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    text-align: center;
+    padding: 0 6px 12px;
+  }
+
+  #{{ sid }} .cmp-head-img {
+    display: block;
+    height: 120px;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    margin: 0 0 8px;
+  }
+
+  #{{ sid }} .cmp-head-name {
+    font-size: 17px !important;
+    font-weight: 400 !important;
+    line-height: 1.2 !important;
+    color: #ffffff !important;
+    margin: 0 !important;
+  }
+
+  #{{ sid }} .cmp-head--brand .cmp-head-name {
+    font-size: 22px !important;
+    letter-spacing: 0.12em !important;
+    text-transform: uppercase;
+  }
+
+  #{{ sid }} .cmp-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+    min-height: 100px;
+    padding: 12px 10px;
+    margin: 0;
+  }
+
+  #{{ sid }} .cmp-cell--brand {
+    background: var(--cmp-accent);
+    color: #ffffff;
+    border-bottom: 1px solid {{ section.settings.brand_divider }};
+  }
+
+  #{{ sid }} .cmp-cell--other {
+    background: #ffffff;
+    color: #000000;
+    border-bottom: 1px solid #e6e6e6;
+  }
+
+  #{{ sid }} .cmp-cell.is-first { border-radius: 4px 4px 0 0; }
+  #{{ sid }} .cmp-cell.is-last  { border-radius: 0 0 4px 4px; border-bottom: 0; }
+
+  #{{ sid }} .cmp-icon {
+    width: 26px;
+    height: 26px;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  #{{ sid }} .cmp-x {
+    width: 16px;
+    height: 16px;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  #{{ sid }} .cmp-label {
+    font-size: 13px !important;
+    font-weight: 400 !important;
+    line-height: 1.3 !important;
+    color: inherit !important;
+    margin: 0 !important;
+    max-width: 160px;
+  }
+
+  #{{ sid }} .cmp-foot {
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+    color: var(--cmp-light) !important;
+    opacity: .75;
+    text-align: center;
+    margin: 14px auto 0 !important;
+    max-width: 520px;
+  }
+
+  /* ---------- Explainer points (desktop only) ---------- */
+  #{{ sid }} .cmp-points {
+    display: none;
+  }
+
+  /* ---------- CTA ---------- */
+  #{{ sid }} .cmp-cta-wrap {
+    margin-top: 28px;
+    text-align: center;
+  }
+
+  #{{ sid }} .cmp-cta {
+    display: block;
+    width: 100%;
+    max-width: 588px;
+    margin: 0 auto;
+    padding: 17px 24px;
+    background: {{ section.settings.button_bg }};
+    color: {{ section.settings.button_text_color }};
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    text-align: center;
+    text-decoration: none;
+    border-radius: 999px;
+    transition: opacity 0.2s ease;
+  }
+
+  #{{ sid }} .cmp-cta:hover { opacity: 0.9; }
+
+  #{{ sid }} .cmp-cta:focus-visible {
+    outline: 2px solid var(--cmp-light);
+    outline-offset: 3px;
+  }
+
+  #{{ sid }} .cmp-guarantee {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    line-height: 1.3 !important;
+    color: #ffffff !important;
+    margin: 12px 0 0 !important;
+  }
+
+  #{{ sid }} .cmp-guarantee svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    display: block;
+  }
+
+  /* ---------- Desktop ---------- */
+  @media (min-width: 769px) {
+    #{{ sid }} {
+      padding: {{ section.settings.pad_desktop }}px 48px;
+    }
+
+    #{{ sid }} .cmp-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 680px) minmax(0, 590px);
+      grid-template-rows: 1fr auto auto auto 1fr;
+      grid-template-areas:
+        "table ."
+        "table title"
+        "table points"
+        "table cta"
+        "table .";
+      column-gap: 90px;
+      justify-content: center;
+    }
+
+    #{{ sid }} .cmp-table-wrap {
+      grid-area: table;
+    }
+
+    #{{ sid }} .cmp-table {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+      padding-top: 70px;
+    }
+
+    #{{ sid }} .cmp-foot {
+      text-align: left;
+      margin-left: 0 !important;
+    }
+
+    #{{ sid }} .cmp-title {
+      grid-area: title;
+      font-size: 36px !important;
+      text-align: left;
+      max-width: none;
+      margin: 0 0 40px !important;
+    }
+
+    #{{ sid }} .cmp-head {
+      justify-content: flex-start;
+      padding: 0 16px 14px;
+      border-radius: 4px 4px 0 0;
+    }
+
+    #{{ sid }} .cmp-head--brand { background: var(--cmp-accent); }
+    #{{ sid }} .cmp-head--other { background: #ffffff; }
+
+    #{{ sid }} .cmp-head-img {
+      height: 88px;
+      margin: -70px 0 12px;
+    }
+
+    #{{ sid }} .cmp-head--other .cmp-head-name {
+      color: #000000 !important;
+      font-size: 19px !important;
+    }
+
+    #{{ sid }} .cmp-head--brand .cmp-head-name {
+      font-size: 21px !important;
+    }
+
+    #{{ sid }} .cmp-cell {
+      min-height: 86px;
+      padding: 14px 16px;
+    }
+
+    #{{ sid }} .cmp-cell.is-first { border-radius: 0; }
+
+    #{{ sid }} .cmp-label {
+      font-size: 15px !important;
+      max-width: 260px;
+    }
+
+    #{{ sid }} .cmp-points {
+      grid-area: points;
+      display: block;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    #{{ sid }} .cmp-point {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 16px !important;
+      font-weight: 400 !important;
+      line-height: 1.45 !important;
+      color: #ffffff !important;
+      margin: 0 0 30px !important;
+      padding: 0 !important;
+    }
+
+    #{{ sid }} .cmp-point:last-child { margin-bottom: 0 !important; }
+
+    #{{ sid }} .cmp-point strong {
+      font-weight: 600;
+    }
+
+    #{{ sid }} .cmp-point svg {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+      margin-top: 2px;
+      display: block;
+    }
+
+    #{{ sid }} .cmp-cta-wrap {
+      grid-area: cta;
+      margin-top: 56px;
+      text-align: left;
+    }
+
+    #{{ sid }} .cmp-cta {
+      margin: 0;
+      font-size: 18px;
+      padding: 19px 24px;
+    }
+
+    #{{ sid }} .cmp-guarantee {
+      max-width: 588px;
+      justify-content: center;
+    }
+  }
+{%- endstyle -%}
+
+{%- liquid
+  assign rows = section.blocks | where: 'type', 'row'
+  assign points = section.blocks | where: 'type', 'point'
+-%}
+
+<section id="{{ sid }}" class="lib-cmp">
+  <div class="cmp-grid">
+
+    <h2 class="cmp-title">{{ section.settings.headline }}</h2>
+
+    <div class="cmp-table-wrap">
+      <div class="cmp-table" role="table" aria-label="{{ section.settings.headline | escape }}">
+
+        <div class="cmp-head cmp-head--brand" role="columnheader">
+          {%- if brand_img != blank -%}
+            <img class="cmp-head-img" src="{{ brand_img }}" alt="{{ section.settings.brand_name | escape }}" loading="lazy" width="300" height="360">
+          {%- endif -%}
+          <p class="cmp-head-name">{{ section.settings.brand_name }}</p>
+        </div>
+        <div class="cmp-head cmp-head--other" role="columnheader">
+          {%- if other_img != blank -%}
+            <img class="cmp-head-img" src="{{ other_img }}" alt="" loading="lazy" width="300" height="360">
+          {%- endif -%}
+          <p class="cmp-head-name">{{ section.settings.other_name }}</p>
+        </div>
+
+        {%- for block in rows -%}
+          {%- capture pos -%}{% if forloop.first %} is-first{% endif %}{% if forloop.last %} is-last{% endif %}{%- endcapture -%}
+
+          <div class="cmp-cell cmp-cell--brand{{ pos }}" role="cell" {{ block.shopify_attributes }}>
+            <svg class="cmp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              {%- case block.settings.icon -%}
+                {%- when 'shield' -%}
+                  <path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/>
+                {%- when 'layers' -%}
+                  <path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5" opacity=".55"/>
+                {%- when 'eye' -%}
+                  <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
+                {%- when 'dna' -%}
+                  <path d="M8 3c0 4.5 8 5.5 8 9s-8 4.5-8 9"/><path d="M16 3c0 4.5-8 5.5-8 9s8 4.5 8 9"/><path d="M9.5 6.5h5M10.5 10h3M10.5 14h3M9.5 17.5h5"/>
+                {%- when 'drop' -%}
+                  <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>
+                {%- when 'clipboard' -%}
+                  <rect x="5" y="4.5" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/>
+                {%- when 'leaf' -%}
+                  <path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19l7-7"/>
+                {%- when 'award' -%}
+                  <circle cx="12" cy="9" r="6"/><path d="M9.5 9l1.7 1.7L14.5 7.5"/><path d="M8.5 14.2L7 21l5-2.5 5 2.5-1.5-6.8"/>
+                {%- when 'flask' -%}
+                  <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/>
+                {%- when 'globe' -%}
+                  <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3z"/>
+                {%- when 'no-water' -%}
+                  <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M4 4l16 16"/>
+                {%- when 'anchor' -%}
+                  <circle cx="12" cy="5" r="2"/><path d="M12 7v14"/><path d="M8.5 10.5h7"/><path d="M5 14a7 7 0 0 0 14 0"/><path d="M3.5 15.5L5 14l1.5 1.5M17.5 15.5L19 14l1.5 1.5"/>
+                {%- when 'pin' -%}
+                  <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>
+                {%- when 'smile' -%}
+                  <circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.2 2.2 1.8 3.5 1.8s2.5-.6 3.5-1.8"/><path d="M9 9.5h.01M15 9.5h.01"/>
+                {%- when 'no-needle' -%}
+                  <path d="M17 3l4 4"/><path d="M19 5l-2 2"/><path d="M15.5 6.5l2 2-8 8-2-2z"/><path d="M7.5 14.5L3.5 18.5"/><path d="M10.5 11.5l1 1M12.5 9.5l1 1"/><path d="M3 3l18 18"/>
+                {%- when 'clock' -%}
+                  <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+                {%- when 'stick' -%}
+                  <rect x="8" y="9" width="8" height="12" rx="2"/><path d="M9.5 9V5.5A2.5 2.5 0 0 1 12 3a2.5 2.5 0 0 1 2.5 2.5V9"/><path d="M8 13h8"/>
+                {%- else -%}
+                  <circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>
+              {%- endcase -%}
+            </svg>
+            <p class="cmp-label">{{ block.settings.brand_text }}</p>
+          </div>
+
+          <div class="cmp-cell cmp-cell--other{{ pos }}" role="cell">
+            <svg class="cmp-x" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <circle cx="8" cy="8" r="8" fill="{{ section.settings.x_color }}"/>
+              <path d="M5.4 5.4l5.2 5.2M10.6 5.4l-5.2 5.2" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <p class="cmp-label">{{ block.settings.other_text }}</p>
+          </div>
+        {%- endfor -%}
+      </div>
+      {%- if section.settings.footnote != blank -%}<p class="cmp-foot">{{ section.settings.footnote }}</p>{%- endif -%}
+    </div>
+
+    {%- if points.size > 0 -%}
+      <ul class="cmp-points" role="list">
+        {%- for block in points -%}
+          <li class="cmp-point" {{ block.shopify_attributes }}>
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+              <circle cx="10" cy="10" r="10" fill="{{ section.settings.light_color }}"/>
+              <path d="M5.8 10.3l2.8 2.8 5.6-5.8" fill="none" stroke="{{ section.settings.bg_bottom }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span><strong>{{ block.settings.title }}</strong> — {{ block.settings.text }}</span>
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+
+    {%- if section.settings.cta_text != blank -%}
+      <div class="cmp-cta-wrap">
+        <a href="{{ section.settings.cta_link | default: '#bundle' }}" class="cmp-cta">{{ section.settings.cta_text }}</a>
+        {%- if section.settings.guarantee_text != blank -%}
+          <p class="cmp-guarantee">
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+              <path d="M10 1.8l6.5 2.5v5c0 4.2-2.8 7.4-6.5 8.9-3.7-1.5-6.5-4.7-6.5-8.9v-5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M7 10l2.2 2.2L13.3 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            {{ section.settings.guarantee_text }}
+          </p>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Lib Comparison",
+  "tag": "div",
+  "class": "lib-pdp-comparison",
+  "max_blocks": 14,
+  "settings": [
+    {
+      "type": "header",
+      "content": "Headline"
+    },
+    {
+      "type": "text",
+      "id": "headline",
+      "label": "Headline",
+      "default": "Us vs. What You've Tried"
+    },
+    {
+      "type": "header",
+      "content": "Column headers"
+    },
+    {
+      "type": "text",
+      "id": "brand_name",
+      "label": "Brand column name",
+      "default": "Your brand"
+    },
+    {
+      "type": "image_picker",
+      "id": "brand_image",
+      "label": "Brand product image",
+      "info": "Transparent PNG works best."
+    },
+    {
+      "type": "text",
+      "id": "brand_image_url",
+      "label": "Brand product image URL (fallback)"
+    },
+    {
+      "type": "text",
+      "id": "other_name",
+      "label": "Other column name",
+      "default": "What You've Tried"
+    },
+    {
+      "type": "image_picker",
+      "id": "other_image",
+      "label": "\"What you've tried\" image",
+      "info": "A photo of what customers used before."
+    },
+    {
+      "type": "text",
+      "id": "other_image_url",
+      "label": "\"What you've tried\" image URL (fallback)"
+    },
+    {
+      "type": "header",
+      "content": "Footnote and CTA"
+    },
+    {
+      "type": "textarea",
+      "id": "footnote",
+      "label": "Footnote under table"
+    },
+    {
+      "type": "text",
+      "id": "cta_text",
+      "label": "Button text",
+      "default": "Try It Risk-Free"
+    },
+    {
+      "type": "url",
+      "id": "cta_link",
+      "label": "Button link"
+    },
+    {
+      "type": "text",
+      "id": "guarantee_text",
+      "label": "Guarantee line",
+      "default": "30-Day Money-Back Guarantee"
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "bg_top",
+      "label": "Background (top)",
+      "default": "#2a3d3e"
+    },
+    {
+      "type": "color",
+      "id": "bg_bottom",
+      "label": "Background (bottom)",
+      "default": "#141d1e"
+    },
+    {
+      "type": "color",
+      "id": "brand_col_bg",
+      "label": "Brand column",
+      "default": "#607a7c"
+    },
+    {
+      "type": "color",
+      "id": "brand_divider",
+      "label": "Brand column dividers",
+      "default": "#8fa3a4"
+    },
+    {
+      "type": "color",
+      "id": "x_color",
+      "label": "\"What you've tried\" X icons",
+      "default": "#4a4a4a"
+    },
+    {
+      "type": "color",
+      "id": "light_color",
+      "label": "Headline + check icons",
+      "default": "#edf4f5"
+    },
+    {
+      "type": "color",
+      "id": "button_bg",
+      "label": "Button background",
+      "default": "#edf4f5"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Button text",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "Spacing"
+    },
+    {
+      "type": "range",
+      "id": "pad_mobile",
+      "label": "Top/bottom padding (mobile)",
+      "min": 20,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 48
+    },
+    {
+      "type": "range",
+      "id": "pad_desktop",
+      "label": "Top/bottom padding (desktop)",
+      "min": 20,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 40
+    }
+  ],
+  "blocks": [
+    {
+      "type": "row",
+      "name": "Table row",
+      "settings": [
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "Brand icon",
+          "options": [
+            {
+              "value": "no-water",
+              "label": "Crossed-out water drop"
+            },
+            {
+              "value": "shield",
+              "label": "Shield"
+            },
+            {
+              "value": "layers",
+              "label": "Layers (barrier)"
+            },
+            {
+              "value": "eye",
+              "label": "Eye"
+            },
+            {
+              "value": "clipboard",
+              "label": "Clipboard"
+            },
+            {
+              "value": "stick",
+              "label": "Stick"
+            },
+            {
+              "value": "smile",
+              "label": "Smile"
+            },
+            {
+              "value": "leaf",
+              "label": "Leaf"
+            },
+            {
+              "value": "pin",
+              "label": "Location pin"
+            },
+            {
+              "value": "award",
+              "label": "Certified badge"
+            },
+            {
+              "value": "anchor",
+              "label": "Anchor"
+            },
+            {
+              "value": "no-needle",
+              "label": "Crossed-out syringe"
+            },
+            {
+              "value": "clock",
+              "label": "Clock"
+            },
+            {
+              "value": "flask",
+              "label": "Lab flask"
+            },
+            {
+              "value": "dna",
+              "label": "DNA"
+            },
+            {
+              "value": "drop",
+              "label": "Water drop"
+            },
+            {
+              "value": "globe",
+              "label": "Globe"
+            },
+            {
+              "value": "check",
+              "label": "Check circle"
+            }
+          ],
+          "default": "check"
+        },
+        {
+          "type": "text",
+          "id": "brand_text",
+          "label": "Brand",
+          "default": "Your benefit"
+        },
+        {
+          "type": "text",
+          "id": "other_text",
+          "label": "What you've tried",
+          "default": "What falls short"
+        }
+      ]
+    },
+    {
+      "type": "point",
+      "name": "Explainer point (desktop)",
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Bold title",
+          "default": "Point title"
+        },
+        {
+          "type": "textarea",
+          "id": "text",
+          "label": "Text",
+          "default": "Short explanation."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Lib Comparison",
+      "blocks": [
+        {
+          "type": "row",
+          "settings": {
+            "icon": "shield",
+            "brand_text": "Your benefit",
+            "other_text": "What falls short"
+          }
+        },
+        {
+          "type": "row",
+          "settings": {
+            "icon": "clipboard",
+            "brand_text": "Your benefit",
+            "other_text": "What falls short"
+          }
+        },
+        {
+          "type": "row",
+          "settings": {
+            "icon": "clock",
+            "brand_text": "Your benefit",
+            "other_text": "What falls short"
+          }
+        },
+        {
+          "type": "row",
+          "settings": {
+            "icon": "smile",
+            "brand_text": "Your benefit",
+            "other_text": "What falls short"
+          }
+        },
+        {
+          "type": "row",
+          "settings": {
+            "icon": "award",
+            "brand_text": "Your benefit",
+            "other_text": "What falls short"
+          }
+        },
+        {
+          "type": "point",
+          "settings": {
+            "title": "Point title",
+            "text": "Short explanation."
+          }
+        },
+        {
+          "type": "point",
+          "settings": {
+            "title": "Point title",
+            "text": "Short explanation."
+          }
+        },
+        {
+          "type": "point",
+          "settings": {
+            "title": "Point title",
+            "text": "Short explanation."
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

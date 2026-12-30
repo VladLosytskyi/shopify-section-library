@@ -1,0 +1,923 @@
+{%- comment -%}
+  Lib Cart Drawer
+  Replaces the theme's cart drawer and /cart page. The cart icon, the bundle selector
+  (inline-blocks/bundle-selector.liquid) and any other add-to-cart form all open this.
+  Install: in layout/theme.liquid, right above </body>, add   {% section 'lib-cart-drawer' %}
+  Then pick your products in the theme editor (section "Lib Cart Drawer").
+
+  Tiers: 1, 2 or 3 units of the main product. 2 units adds gift 1; 3 units adds gifts 1 and 2.
+  Tier prices come from automatic discounts in Shopify, not from this file. See README.
+{%- endcomment -%}
+{%- liquid
+  assign st = section.settings
+  assign main = st.main_product
+  assign gift1 = st.addon_1_product
+  assign gift2 = st.addon_2_product
+  assign guarantee = st.guarantee_product
+  assign free1 = st.free_gift_1_product
+  assign free2 = st.free_gift_2_product
+  assign bonus = st.bonus_product
+
+  assign bv = main.selected_or_first_available_variant
+  assign gv = gift1.selected_or_first_available_variant
+  assign pv = gift2.selected_or_first_available_variant
+  assign xv = guarantee.selected_or_first_available_variant
+  assign fgv = free1.selected_or_first_available_variant
+  assign fpv = free2.selected_or_first_available_variant
+
+  # Bonus: variant 1/2/3 goes with tier 1/2/3. A single-variant product is used for every tier.
+  assign bonus1 = 0
+  assign bonus2 = 0
+  assign bonus3 = 0
+  if bonus != blank
+    assign bonus1 = bonus.variants[0].id
+    assign bonus2 = bonus.variants[1].id | default: bonus1
+    assign bonus3 = bonus.variants[2].id | default: bonus2
+  endif
+  assign bonus_value = st.bonus_value | times: 100
+  assign free_ship_cents = st.free_ship_threshold | times: 100
+
+  assign gift1_img = ''
+  assign gift2_img = ''
+  assign guarantee_img = ''
+  if gift1.featured_image
+    assign gift1_img = gift1.featured_image | image_url: width: 240
+  endif
+  if gift2.featured_image
+    assign gift2_img = gift2.featured_image | image_url: width: 240
+  endif
+  if guarantee.featured_image
+    assign guarantee_img = guarantee.featured_image | image_url: width: 240
+  endif
+-%}
+
+
+<style>
+  /* Hide the theme's own drawer, but only once this drawer has loaded */
+  html.lib-cart-ready cart-drawer, html.lib-cart-ready .cart-drawer.drawer, html.lib-cart-ready #CartDrawer, html.lib-cart-ready cart-notification{display:none !important;}
+  html.vc-lock, html.vc-lock body{overflow:hidden !important;}
+  html.vc-lock{background:#000;}
+
+  .vc{--vc-ink:#000;--vc-muted:#8f8f8f;--vc-line:#e8e8e8;--vc-foot:#f4f4f6;--vc-accent:#607a7c;
+    --vc-pill-bg:#ececec;--vc-pill-ink:#4f4f4f;--vc-save:#2aa52a;--vc-band:#eef1f1;
+    --vc-gift:#c0492b;--vc-gift-bg:#fbebe6;
+    position:fixed;inset:0;z-index:2147483000;visibility:hidden;pointer-events:none;
+    font-family:var(--font-body-family, 'Poppins', sans-serif);color:var(--vc-ink);letter-spacing:0;line-height:1.3;-webkit-font-smoothing:antialiased;}
+  .vc *{box-sizing:border-box;}
+  .vc :where(p,h3){margin:0;}
+  /* the theme hides empty divs; these must stay visible */
+  .vc .vc__ship-fill,.vc .vc__loading,.vc .vc-line__img{display:block !important;}
+  .vc.is-open{visibility:visible;pointer-events:auto;}
+  .vc__overlay{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .22s ease;}
+  .vc.is-open .vc__overlay{opacity:1;}
+
+  .vc__panel{position:absolute;top:0;right:0;height:100%;width:100%;background:#000;display:flex;flex-direction:column;
+    padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+    transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);will-change:transform;}
+  .vc.is-open .vc__panel{transform:none;}
+  .vc__panel:focus{outline:none;}
+  .vc__inner{flex:1;min-height:0;display:flex;flex-direction:column;background:#fff;}
+  @media (min-width:750px){.vc__panel{width:440px;box-shadow:-8px 0 30px rgba(0,0,0,.15);}}
+  @media (prefers-reduced-motion:reduce){.vc__panel,.vc__overlay{transition:none;}}
+
+  .vc__head{display:flex;align-items:center;justify-content:space-between;height:58px;padding:0 14px 0 20px;border-bottom:1px solid var(--vc-line);flex-shrink:0;}
+  .vc__logo{display:block;font-size:22px;color:#000;text-decoration:none;}
+  .vc__logo img{display:block;height:32px;width:auto;}
+  .vc__close{width:36px;height:36px;border:0;border-radius:8px;background:#f2f2f2;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
+  .vc__close svg{width:16px;height:16px;}
+  .vc button:focus-visible,.vc a:focus-visible{outline:2px solid var(--vc-accent);outline-offset:2px;}
+
+  .vc__body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;position:relative;}
+  .vc__loading{position:sticky;top:0;height:3px;margin-bottom:-3px;overflow:hidden;z-index:2;opacity:0;transition:opacity .15s;}
+  .vc__loading::after{content:"";position:absolute;inset:0;width:40%;background:#000;animation:vcLoad 1s ease-in-out infinite;}
+  @keyframes vcLoad{from{transform:translateX(-100%);}to{transform:translateX(250%);}}
+  .vc.is-busy .vc__loading{opacity:1;}
+  .vc.is-busy .vc__lines,.vc.is-busy .vc__addons{opacity:.6;pointer-events:none;}
+
+  /* Free shipping bar */
+  .vc__ship{padding:16px 30px 16px 20px;text-align:center;border-bottom:1px solid var(--vc-line);}
+  .vc .vc__ship-msg{font-size:15px;font-weight:600;margin:0 0 12px;}
+  .vc__ship-track{position:relative;height:8px;border-radius:999px;background:#e4e4e4;}
+  .vc .vc__ship-fill{position:absolute;left:0;top:0;height:8px;width:0;border-radius:999px;background:#000 !important;transition:width .35s ease;}
+  .vc__ship-truck{position:absolute;right:-14px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;
+    background:#000;display:flex;align-items:center;justify-content:center;z-index:1;}
+  .vc__ship:not(.is-done) .vc__ship-truck{background:#bdbdbd;}
+  .vc__ship-truck svg{width:16px;height:16px;fill:#fff;}
+
+  /* Cart lines */
+  .vc__lines{list-style:none;margin:0;padding:0;}
+  .vc-line{display:flex;gap:14px;padding:14px 16px 14px 18px;border-bottom:1px solid var(--vc-line);}
+  .vc-line__img{width:72px;height:72px;flex-shrink:0;border-radius:4px;object-fit:cover;background:#f6f6f6;}
+  .vc-line__main{flex:1;min-width:0;}
+  .vc-line__top{display:flex;gap:6px;align-items:flex-start;}
+  .vc-line__title{flex:1;font-size:15px;font-weight:600;line-height:1.25;}
+  .vc-line__trash{border:0;background:none;padding:0 2px;cursor:pointer;color:#6d7c8a;flex-shrink:0;}
+  .vc-line__trash svg{width:18px;height:18px;display:block;}
+  .vc .vc-line__lead{font-size:14px;color:#6f6f6f;margin-top:3px;}
+  .vc .vc-line__sub{font-size:13.5px;color:var(--vc-muted);margin-top:1px;}
+  .vc-line__unit{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:6px;font-size:15px;}
+  .vc-line__unit s{color:var(--vc-muted);font-size:14px;}
+  .vc-line__unit b{font-weight:700;}
+  .vc-line__per{font-size:13px;color:#6f6f6f;margin-left:-4px;}
+  .vc-line__row{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:8px;}
+  .vc-line__total{display:flex;flex-direction:column;align-items:flex-end;text-align:right;margin-left:auto;line-height:1.25;}
+  .vc-line__total s{color:var(--vc-muted);font-size:14px;margin-right:4px;}
+  .vc-line__total b{font-size:16px;font-weight:700;}
+  .vc-line__save{color:var(--vc-ink);font-size:12.5px;font-weight:600;white-space:nowrap;}
+  .vc-line__free{font-size:16px;font-weight:700;color:var(--vc-ink);margin-left:auto;}
+  /* Gift lines: green FREE + savings, accent pill, image and title open the gift's page */
+  .vc-line__gratis{font-size:16px;font-weight:800;color:var(--vc-save);}
+  .vc-line--gift .vc-line__save{color:var(--vc-save);font-weight:700;}
+  .vc-pill--gift{background:var(--vc-gift-bg);color:var(--vc-gift);}
+  .vc-line__imglink{display:block;flex-shrink:0;}
+  .vc-line__titlelink{color:inherit;text-decoration:none;}
+  .vc-line__titlelink:hover .vc-line__title{text-decoration:underline;}
+  .vc-qty{display:inline-flex;align-items:center;gap:12px;flex-shrink:0;}
+  .vc-qty button{width:26px;height:26px;border:0;border-radius:50%;background:#000;color:#fff;cursor:pointer;font-size:16px;line-height:1;padding:0;
+    display:flex;align-items:center;justify-content:center;}
+  .vc-qty button[disabled]{background:#cfcfcf;cursor:default;}
+  .vc-qty > span{min-width:12px;text-align:center;font-size:14.5px;font-weight:600;}
+  .vc-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:4px;background:#f0f0f0;
+    color:var(--vc-pill-ink);font-size:11.5px;font-weight:600;line-height:1.2;white-space:nowrap;}
+  .vc-pill svg{width:11px;height:11px;fill:currentColor;}
+  .vc-tag{display:inline-block;margin-top:4px;padding:2px 6px;border:1px solid #cfcfcf;border-radius:4px;font-size:10.5px;font-weight:700;
+    letter-spacing:.04em;text-transform:uppercase;color:#555;line-height:1.2;}
+
+  /* Stock note */
+  .vc .vc__note{margin:14px 16px 16px;padding:10px 14px;border:1px solid #c9b88f;border-radius:7px;background:#fffdf8;
+    font-size:13px;font-weight:500;line-height:1.45;text-align:center;color:#1a1a1a;}
+
+  /* Upsells: own tinted band + divider heading, so they read as "not in your cart" */
+  .vc__addons{background:var(--vc-band);border-top:1px solid #dfe5e5;padding:18px 14px 8px;}
+  .vc .vc__addons-head{text-align:center;margin:0 0 14px;}
+  .vc .vc__addons-head h3{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:800;color:var(--vc-accent);line-height:1.2;}
+  .vc .vc__addons-head h3::before,.vc .vc__addons-head h3::after{content:"";flex:1;height:1.5px;background:#c3cfcf;}
+  .vc .vc__addons-head p{font-size:12.5px;color:#6b7777;margin-top:4px;}
+  .vc-up{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #dde3e3;border-radius:10px;padding:12px;margin:0 0 10px;}
+  .vc-up__img{width:64px;height:64px;flex-shrink:0;border-radius:6px;object-fit:contain;background:#f6f6f6;}
+  .vc-up__img--icon{display:flex;align-items:center;justify-content:center;}
+  .vc-up__img--icon svg{width:30px;height:30px;}
+  .vc-up__body{flex:1;min-width:0;}
+  .vc .vc-up__title{font-size:14.5px;font-weight:700;line-height:1.25;}
+  .vc .vc-up__price{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;margin-top:4px;font-size:15px;}
+  .vc-up__price s{color:var(--vc-muted);font-size:13.5px;}
+  .vc-up__price b{font-weight:700;}
+  .vc-up__flag{display:inline-block;padding:2px 6px;border-radius:4px;background:#fde3e3;color:#b3261e;font-size:10.5px;font-weight:700;line-height:1.3;}
+  .vc .vc-up__copy{font-size:12.5px;line-height:1.4;color:#555;margin-top:4px;}
+  .vc-up__add{display:block;width:100%;height:38px;margin-top:9px;border:1.5px solid #000;border-radius:7px;background:#fff;color:#000;
+    font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;}
+
+  .vc__empty{padding:56px 24px;text-align:center;}
+  .vc__empty p{font-size:16px;margin:0 0 16px;}
+  .vc__empty a{display:inline-block;padding:12px 24px;border-radius:8px;background:#000;color:#fff;text-decoration:none;font-weight:700;}
+
+  /* Footer */
+  .vc__foot{flex-shrink:0;background:var(--vc-foot);border-top:1px solid var(--vc-line);padding:12px 16px 10px;}
+  .vc__save{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:9px;}
+  .vc__save span{font-size:20px;font-weight:800;}
+  .vc__save b{font-size:20px;font-weight:800;color:var(--vc-ink);white-space:nowrap;}
+  .vc__risk{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  .vc__risk svg{width:30px;height:30px;flex-shrink:0;}
+  .vc .vc__risk p{font-size:13px;line-height:1.35;}
+  .vc__risk b{font-weight:800;}
+  .vc__checkout{display:flex;align-items:center;justify-content:center;width:100%;height:52px;border:0;border-radius:9px;background:#000;color:#fff;
+    font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;text-decoration:none;}
+  .vc__checkout.is-going{opacity:.75;}
+  .vc__pay{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:10px;}
+  .vc__pay svg{height:22px;width:auto;display:block;}
+  .vc__err{display:none;color:#c0271b;font-size:12.5px;text-align:center;margin-bottom:8px;}
+
+  @media (max-width:360px){
+    .vc-line{padding:12px 12px 12px 14px;gap:10px;}
+    .vc-line__img{width:60px;height:60px;}
+    .vc-line__title{font-size:14.5px;}
+  }
+</style>
+
+<div class="vc" id="lib-cart-drawer" aria-hidden="true">
+  <div class="vc__overlay" data-vc-close></div>
+  <aside class="vc__panel" tabindex="-1" role="dialog" aria-modal="true" aria-label="Your cart">
+    <div class="vc__inner">
+      <header class="vc__head">
+        <a class="vc__logo" href="{{ routes.root_url }}">
+          {%- if settings.logo != blank -%}
+            {{ settings.logo | image_url: width: 240 | image_tag: alt: shop.name }}
+          {%- else -%}
+            {{ shop.name }}
+          {%- endif -%}
+        </a>
+        <button type="button" class="vc__close" data-vc-close aria-label="Close cart">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="vc__body">
+        <div class="vc__loading" aria-hidden="true"></div>
+        <div class="vc__ship" data-vc-ship hidden>
+          <p class="vc__ship-msg" data-vc-ship-msg></p>
+          <div class="vc__ship-track">
+            <div class="vc__ship-fill" data-vc-ship-fill></div>
+            <div class="vc__ship-truck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v9H2zM14 9h4.5L22 12.5V15h-8zM6 18.5a1.75 1.75 0 1 1 0-3.5 1.75 1.75 0 0 1 0 3.5zm11 0a1.75 1.75 0 1 1 0-3.5 1.75 1.75 0 0 1 0 3.5z"/></svg></div>
+          </div>
+        </div>
+        <ul class="vc__lines" data-vc-lines></ul>
+        <p class="vc__note" data-vc-note hidden>{{ st.cart_note | escape }}</p>
+        <section class="vc__addons" data-vc-addons hidden aria-label="Goes well with"></section>
+        <div class="vc__empty" data-vc-empty hidden>
+          <p>Your cart is empty.</p>
+          <a href="{{ main.url | default: routes.root_url }}">{{ st.empty_button | default: 'Start shopping' | escape }}</a>
+        </div>
+      </div>
+
+      <footer class="vc__foot" data-vc-foot hidden>
+        <div class="vc__err" data-vc-err role="alert"></div>
+        <div class="vc__save" data-vc-save hidden><span>Savings</span><b data-vc-save-amt></b></div>
+        <div class="vc__risk">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><polygon points="12.00,2.00 14.17,3.89 17.00,3.34 17.94,6.06 20.66,7.00 20.11,9.83 22.00,12.00 20.11,14.17 20.66,17.00 17.94,17.94 17.00,20.66 14.17,20.11 12.00,22.00 9.83,20.11 7.00,20.66 6.06,17.94 3.34,17.00 3.89,14.17 2.00,12.00 3.89,9.83 3.34,7.00 6.06,6.06 7.00,3.34 9.83,3.89"/><path d="M8.6 12.3l2.3 2.3 4.5-4.7"/></svg>
+          <p data-vc-risk></p>
+        </div>
+        <a href="/checkout" class="vc__checkout" data-vc-checkout>Checkout</a>
+        <div class="vc__pay" aria-label="Accepted payment methods">
+          {%- for type in shop.enabled_payment_types -%}
+            {%- unless type == 'shopify_pay' -%}
+              {{ type | payment_type_svg_tag: class: 'vc__pay-icon' }}
+            {%- endunless -%}
+          {%- endfor -%}
+        </div>
+      </footer>
+    </div>
+  </aside>
+</div>
+
+<script>
+(function(){
+  if (window.LibCart && typeof window.LibCart.setTier === 'function') return;
+
+  var CFG = {
+    main: {{ bv.id | default: 0 }},
+    addon1: {{ gv.id | default: 0 }},
+    addon2: {{ pv.id | default: 0 }},
+    guarantee: {{ xv.id | default: 0 }},
+    free1: {{ fgv.id | default: 0 }},
+    free2: {{ fpv.id | default: 0 }},
+    bonus: { 1: {{ bonus1 }}, 2: {{ bonus2 }}, 3: {{ bonus3 }} },
+    bonusValue: {{ bonus_value | default: 0 }},
+    freeShip: {{ free_ship_cents | default: 0 }},
+    moneyFormat: {{ shop.money_format | json }},
+    productUrl: {{ main.url | default: routes.root_url | json }},
+    subLine: {{ st.sub_line | default: '' | json }},
+    unit: {{ st.unit_name | default: 'Unit' | json }},
+    units: {{ st.unit_name_plural | default: 'Units' | json }},
+    supplyLabel: {{ st.supply_label | default: '' | json }},
+    days: {{ st.guarantee_days | default: 30 }},
+    daysExt: {{ st.guarantee_days_extended | default: 90 }},
+    riskCopy: {{ st.guarantee_copy | default: '' | json }},
+    offerFlag: {{ st.offer_flag | default: '' | json }},
+    info: {},
+    giftLink: {}
+  };
+  function addInfo(id, data){ if (id) CFG.info[id] = data; }
+  addInfo(CFG.main, { compare: {{ bv.compare_at_price | default: bv.price | default: 0 }} });
+  addInfo(CFG.addon1, { title: {{ st.addon_1_title | default: gift1.title | default: '' | json }}, copy: {{ st.addon_1_copy | default: '' | json }}, compare: {{ gv.compare_at_price | default: gv.price | default: 0 }}, price: {{ gv.price | default: 0 }}, img: {{ gift1_img | json }} });
+  addInfo(CFG.addon2, { title: {{ st.addon_2_title | default: gift2.title | default: '' | json }}, copy: {{ st.addon_2_copy | default: '' | json }}, title2: {{ st.addon_2_second_title | default: gift2.title | default: '' | json }}, copy2: {{ st.addon_2_second_copy | default: '' | json }}, compare: {{ pv.compare_at_price | default: pv.price | default: 0 }}, price: {{ pv.price | default: 0 }}, img: {{ gift2_img | json }} });
+  addInfo(CFG.addon1rantee, { compare: {{ xv.compare_at_price | default: xv.price | default: 0 }}, price: {{ xv.price | default: 0 }}, img: {{ guarantee_img | json }} });
+  addInfo(CFG.free1, { compare: {{ fgv.compare_at_price | default: 0 }} });
+  addInfo(CFG.free2, { compare: {{ fpv.compare_at_price | default: 0 }} });
+  /* Gift lines link to the real product page, not the $0 copy */
+  if (CFG.free1) CFG.giftLink[CFG.free1] = {{ gift1.url | default: '' | json }};
+  if (CFG.free2) CFG.giftLink[CFG.free2] = {{ gift2.url | default: '' | json }};
+  CFG.giftsByTier = { 1: [], 2: [CFG.free1].filter(Boolean), 3: [CFG.free1, CFG.free2].filter(Boolean) };
+
+  var root = document.getElementById('lib-cart-drawer');
+  if (!root) return;
+  /* Remember the last page that sells the main product (its PDP, or any page with the bundle selector)
+     so that line in the cart links back to it. Gift pages and other pages don't overwrite it. */
+  var onMainPage = {% if template.name == 'product' and main != blank and product.handle == main.handle %}true{% else %}false{% endif %} || !!document.querySelector('[data-selected-tier]');
+  if (onMainPage){
+    try { sessionStorage.setItem('lib_return_url', location.href); } catch(e){}
+  }
+
+  var el = function(sel){ return root.querySelector(sel); };
+  var linesEl = el('[data-vc-lines]'), addonsEl = el('[data-vc-addons]'), emptyEl = el('[data-vc-empty]'), noteEl = el('[data-vc-note]');
+  var footEl = el('[data-vc-foot]'), saveEl = el('[data-vc-save]'), checkoutBtn = el('[data-vc-checkout]');
+  var shipEl = el('[data-vc-ship]'), errEl = el('[data-vc-err]');
+  var cart = null, cartAt = 0, healing = false, lastFocus = null, themeColor = null, themeColorPrev = null;
+  var tierPending = null;
+
+  /* ---------- helpers ---------- */
+  var JSON_HEADERS = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+  function post(url, body){
+    return fetch(url, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(body) })
+      .then(function(r){
+        return r.text().then(function(t){
+          var j = null; try { j = JSON.parse(t); } catch(e){}
+          if (!r.ok){
+            var err = new Error(url + ': ' + ((j && (j.description || j.message)) || ('HTTP ' + r.status)));
+            err.status = r.status; err.body = j || t; throw err;
+          }
+          return j;
+        });
+      });
+  }
+  function errText(e){ return (e && (e.message || e.description)) || String(e); }
+  function setCart(c){ cart = c; cartAt = Date.now(); return c; }
+  function getCart(){
+    return fetch('/cart.js', { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+      .then(function(r){ return r.json(); }).then(setCart);
+  }
+  function cartFresh(){ return cart && Date.now() - cartAt < 20000 ? Promise.resolve(cart) : getCart(); }
+  function money(cents){
+    cents = Math.round(cents || 0);
+    var fmt = CFG.moneyFormat || ('$' + '{' + '{amount}' + '}');
+    function delim(n, dec, th, sep){
+      var parts = (n / 100).toFixed(dec).split('.');
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, th);
+      return parts.join(sep);
+    }
+    return fmt.replace(/<[^>]*>/g, '').replace(/\{\{\s*(\w+)\s*\}\}/, function(_, k){
+      if (k === 'amount_no_decimals') return delim(cents, 0, ',', '.');
+      if (k === 'amount_with_comma_separator') return delim(cents, 2, '.', ',');
+      if (k === 'amount_no_decimals_with_comma_separator') return delim(cents, 0, '.', ',');
+      return delim(cents, 2, ',', '.');
+    });
+  }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+  function img(url, w){ if (!url) return ''; return url + (url.indexOf('?') > -1 ? '&' : '?') + 'width=' + (w || 200); }
+  function isGift(i){ return i.properties && i.properties._gift === 'true'; }
+  function isMain(i){ return i.variant_id === CFG.main; }
+  function isBonus(i){ return i.variant_id === CFG.bonus[1] || i.variant_id === CFG.bonus[2] || i.variant_id === CFG.bonus[3]; }
+  function isBonusId(id){ return id === CFG.bonus[1] || id === CFG.bonus[2] || id === CFG.bonus[3]; }
+  function mainQty(c){ return c.items.reduce(function(n, i){ return n + (isMain(i) ? i.quantity : 0); }, 0); }
+  function tierOf(c){ return Math.min(mainQty(c), 3); }
+  function planOf(i){ return i.selling_plan_allocation && i.selling_plan_allocation.selling_plan ? i.selling_plan_allocation.selling_plan.id : null; }
+  /* Gifts always show $0, paid extras always show their full price (Shopify may put the
+     "free" unit on either line; the total is the same). The bonus price is folded into the main product. */
+  function shownFinal(i){
+    if (isGift(i) || isBonus(i)) return 0;
+    if (isMain(i) && cart) return i.final_line_price + cart.items.filter(isBonus).reduce(function(n, w){ return n + w.final_line_price; }, 0);
+    if (CFG.giftsByTier[3].indexOf(i.variant_id) > -1) return i.original_line_price;
+    return i.final_line_price;
+  }
+  function compareOf(i){
+    if (isBonus(i)) return CFG.bonusValue;
+    var info = CFG.info[i.variant_id] || {};
+    return Math.max(info.compare || 0, i.original_price || 0, i.price || 0) * i.quantity;
+  }
+  function supplyLine(q){
+    var g = CFG.giftsByTier[q] ? CFG.giftsByTier[q].filter(Boolean).length : 0;
+    return q + (CFG.supplyLabel ? CFG.supplyLabel : ' ' + (q > 1 ? CFG.units : CFG.unit)) + (g ? ' + ' + g + ' Free Gift' + (g > 1 ? 's' : '') : '');
+  }
+  var TAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 11.6l-9-9A2 2 0 0 0 11 2H4a2 2 0 0 0-2 2v7c0 .6.2 1.1.6 1.4l9 9a2 2 0 0 0 2.8 0l7-7a2 2 0 0 0 0-2.8zM6.5 8a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>';
+  var TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+  function pill(t){ return '<span class="vc-pill">' + TAG + esc(t) + '</span>'; }
+
+  /* ---------- open / close ---------- */
+  function setThemeColor(color){
+    themeColor = themeColor || document.querySelector('meta[name="theme-color"]');
+    if (!themeColor){ themeColor = document.createElement('meta'); themeColor.name = 'theme-color'; document.head.appendChild(themeColor); }
+    if (color){ themeColorPrev = themeColor.getAttribute('content') || ''; themeColor.setAttribute('content', color); }
+    else themeColor.setAttribute('content', themeColorPrev || '');
+  }
+  function open(opts){
+    opts = opts || {};
+    if (!root.classList.contains('is-open')){
+      lastFocus = document.activeElement;
+      root.classList.add('is-open');
+      root.setAttribute('aria-hidden', 'false');
+      document.documentElement.classList.add('vc-lock');
+      setThemeColor('#000000');
+      setTimeout(function(){ var p = el('.vc__panel'); if (p) p.focus({ preventScroll: true }); }, 60);
+    }
+    if (cart) render();
+    return opts.noRefresh ? Promise.resolve() : refresh();
+  }
+  function close(){
+    root.classList.remove('is-open');
+    root.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('vc-lock');
+    setThemeColor(null);
+    if (location.pathname.replace(/\/$/, '') === '/cart'){ location.href = CFG.productUrl; return; }
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  }
+  root.addEventListener('click', function(e){ if (e.target.closest('[data-vc-close]')) close(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && root.classList.contains('is-open')) close(); });
+
+  /* ---------- cart actions ---------- */
+  function busy(on){ root.classList.toggle('is-busy', !!on); }
+  function showErr(msg){ errEl.textContent = msg; errEl.style.display = msg ? 'block' : 'none'; if (msg) footEl.hidden = false; }
+  function fail(e){
+    console.error('[Lib cart]', errText(e), e && e.body);
+    showErr('Couldn\u2019t update your cart: ' + errText(e).replace(/^\/cart\/[a-z]+\.js: /, ''));
+    busy(false);
+  }
+
+  /* After adding, force the cart to exactly what this tier should contain:
+     one main-product line at `tier`, one matching bonus, one of each tier gift.
+     Fixes doubled quantities if anything else (an app embed, a second click,
+     a theme script) also added to the cart. */
+  function normalize(c, tier){
+    var updates = {}, any = false, seen = {};
+    c.items.forEach(function(i){
+      var key, want;
+      if (isMain(i)){ key = 'main'; want = tier; }
+      else if (isBonus(i)){ key = 'w' + i.variant_id; want = i.variant_id === CFG.bonus[tier] ? 1 : 0; }
+      else if (isGift(i)){ key = 'g' + i.variant_id; want = CFG.giftsByTier[tier].indexOf(i.variant_id) > -1 ? 1 : 0; }
+      else return;
+      if (seen[key]) want = 0;
+      seen[key] = true;
+      if (i.quantity !== want){ updates[i.key] = want; any = true; }
+    });
+    return any ? post('/cart/update.js', { updates: updates }).then(setCart) : Promise.resolve(c);
+  }
+
+  function setTier(tier, opts){
+    /* Ignore a second call while one is still running (double clicks, two listeners) */
+    if (tierPending) return tierPending;
+    tierPending = runSetTier(tier, opts);
+    var clear = function(){ tierPending = null; };
+    tierPending.then(clear, clear);
+    return tierPending;
+  }
+
+  function runSetTier(tier, opts){
+    tier = Math.max(1, Math.min(3, tier || 1));
+    opts = opts || {};
+    if (!CFG.main) return Promise.reject(new Error('No main product picked. Open the theme editor and choose one in Lib Cart Drawer.'));
+    busy(true); showErr('');
+    if (opts.open) open({ noRefresh: true });
+    /* Always read the live cart before swapping, never a cached copy */
+    return getCart().then(function(c){
+      var updates = {}, any = false;
+      c.items.forEach(function(i){
+        if (isMain(i) || isGift(i) || isBonus(i) || (tier !== 3 && i.variant_id === CFG.addon1rantee)){ updates[i.key] = 0; any = true; }
+      });
+      return any ? post('/cart/update.js', { updates: updates }) : null;
+    }).then(function(){
+      var mainItem = { id: CFG.main, quantity: tier };
+      var items = [mainItem];
+      if (CFG.bonus[tier]) items.push({ id: CFG.bonus[tier], quantity: 1 });
+      CFG.giftsByTier[tier].filter(Boolean).forEach(function(id){ items.push({ id: id, quantity: 1, properties: { _gift: 'true' } }); });
+      return post('/cart/add.js', { items: items });
+    }).then(getCart).then(function(c){
+      return normalize(c, tier);
+    }).then(function(c){
+      render(); busy(false); updateBubble();
+      return c;
+    }).catch(function(e){ fail(e); throw e; });
+  }
+
+  function removeSupply(){
+    busy(true);
+    return cartFresh().then(function(c){
+      var updates = {};
+      c.items.forEach(function(i){ if (isMain(i) || isGift(i) || isBonus(i) || i.variant_id === CFG.addon1rantee) updates[i.key] = 0; });
+      return post('/cart/update.js', { updates: updates });
+    }).then(setCart).then(afterChange).catch(fail);
+  }
+  function changeLine(key, qty){
+    busy(true);
+    return post('/cart/change.js', { id: key, quantity: qty }).then(setCart).then(afterChange).catch(fail);
+  }
+  function addPaid(variantId){
+    if (isBonusId(variantId)) return Promise.resolve();
+    busy(true);
+    return post('/cart/add.js', { items: [{ id: variantId, quantity: 1 }] }).then(getCart).then(afterChange).catch(fail);
+  }
+  function afterChange(){ render(); busy(false); updateBubble(); }
+
+  /* Keep the cart consistent if it was changed elsewhere */
+  function needsHeal(c){
+    var q = mainQty(c), gifts = c.items.filter(isGift), bonuses = c.items.filter(isBonus);
+    if (q === 0) return gifts.length > 0 || bonuses.length > 0;
+    if (q > 3) return true;
+    if (CFG.bonus[q] ? (bonuses.length !== 1 || bonuses[0].variant_id !== CFG.bonus[q] || bonuses[0].quantity !== 1) : bonuses.length > 0) return true;
+    var want = CFG.giftsByTier[q].filter(Boolean).slice().sort().join(',');
+    var have = gifts.map(function(g){ return g.variant_id; }).sort().join(',');
+    if (want !== have || gifts.some(function(g){ return g.quantity !== 1; })) return true;
+    var mainLines = c.items.filter(isMain);
+    if (mainLines.length !== 1) return true;
+    /* A line on a subscription plan gets rebuilt as one-time */
+    return planOf(mainLines[0]) !== null;
+  }
+
+  function refresh(){
+    return getCart().then(function(c){
+      if (!healing && needsHeal(c)){
+        healing = true;
+        var q = mainQty(c);
+        var fix = q === 0 ? removeSupply() : setTier(q);
+        return Promise.resolve(fix).catch(function(){}).then(function(){ healing = false; });
+      }
+      render(); busy(false); updateBubble();
+    }).catch(fail);
+  }
+
+  function updateBubble(){
+    fetch('/?sections=cart-icon-bubble').then(function(r){ return r.json(); }).then(function(j){
+      var html = j && j['cart-icon-bubble'];
+      if (!html) return;
+      var tmp = document.createElement('div'); tmp.innerHTML = html;
+      var inner = tmp.querySelector('.shopify-section') ? tmp.querySelector('.shopify-section').innerHTML : tmp.innerHTML;
+      document.querySelectorAll('#cart-icon-bubble').forEach(function(b){ b.innerHTML = inner; });
+    }).catch(function(){});
+  }
+
+  /* ---------- render ---------- */
+  function returnUrl(){
+    var u = null;
+    try { u = sessionStorage.getItem('lib_return_url'); } catch(e){}
+    return u || CFG.productUrl;
+  }
+  function imgHTML(i){
+    return i.image ? '<img class="vc-line__img" src="' + esc(img(i.image, 200)) + '" alt="" width="72" height="72">' : '<div class="vc-line__img"></div>';
+  }
+  /* Right-aligned total: ~~compare~~ final, then "You save" underneath */
+  function totalHTML(compare, final){
+    var save = compare - final;
+    return '<div class="vc-line__total"><span>' + (save > 0 ? '<s>' + money(compare) + '</s>' : '') + '<b>' + money(final) + '</b></span>' +
+      (save > 0 ? '<span class="vc-line__save">(You save ' + money(save) + ')</span>' : '') + '</div>';
+  }
+
+  function mainHTML(i, c){
+    var q = i.quantity, t = tierOf(c), compare = compareOf(i), final = shownFinal(i);
+    var bUrl = esc(returnUrl());
+    var pic = '<a class="vc-line__imglink" data-act="return" href="' + bUrl + '" tabindex="-1" aria-hidden="true">' + imgHTML(i) + '</a>';
+    var title = '<a class="vc-line__titlelink" data-act="return" href="' + bUrl + '">' + '<p class="vc-line__title">' + esc(i.product_title) + '</p></a>';
+    var sub = i.selling_plan_allocation && CFG.subLine ? CFG.subLine : '';
+    var unit = q > 1
+      ? '<div class="vc-line__unit">' + (compare > final ? '<s>' + money(compare / q) + '</s>' : '') + '<b>' + money(final / q) + '</b><span class="vc-line__per">/' + esc(CFG.unit.toLowerCase()) + '</span>' + pill(q + ' ' + CFG.units) + '</div>'
+      : '';
+    var qty = '<div class="vc-qty"><button type="button" data-act="tier" data-tier="' + (t - 1) + '"' + (t <= 1 ? ' disabled' : '') + ' aria-label="Fewer"><span aria-hidden="true">&minus;</span></button><span>' + q + '</span><button type="button" data-act="tier" data-tier="' + (t + 1) + '"' + (t >= 3 ? ' disabled' : '') + ' aria-label="More">+</button></div>';
+    return '<li class="vc-line">' + pic + '<div class="vc-line__main">' +
+      '<div class="vc-line__top">' + title +
+        '<button type="button" class="vc-line__trash" data-act="removesupply" aria-label="Remove ' + esc(i.product_title) + '">' + TRASH + '</button></div>' +
+      '<p class="vc-line__lead">' + esc(supplyLine(t)) + '</p>' +
+      (sub ? '<p class="vc-line__sub">' + esc(sub) + '</p>' : '') +
+      unit +
+      '<div class="vc-line__row">' + qty + totalHTML(compare, final) + '</div>' +
+    '</div></li>';
+  }
+
+  /* Free gift: ~~value~~ FREE in green, accent "Free gift" pill.
+     Image and title open the gift's product page (cart stays one tap away). */
+  function giftHTML(i){
+    var url = (CFG.giftLink && CFG.giftLink[i.variant_id]) || i.url || '', compare = compareOf(i);
+    var title = '<p class="vc-line__title">' + esc(i.product_title) + '</p>';
+    var pic = imgHTML(i);
+    if (url){
+      pic = '<a class="vc-line__imglink" href="' + esc(url) + '" tabindex="-1" aria-hidden="true">' + pic + '</a>';
+      title = '<a class="vc-line__titlelink" href="' + esc(url) + '">' + title + '</a>';
+    }
+    var price = '<div class="vc-line__total"><span>' + (compare > 0 ? '<s>' + money(compare) + '</s>' : '') + '<b class="vc-line__gratis">FREE</b></span>' +
+      (compare > 0 ? '<span class="vc-line__save">(You save ' + money(compare) + ')</span>' : '') + '</div>';
+    return '<li class="vc-line vc-line--gift">' + pic + '<div class="vc-line__main">' + title +
+      '<div class="vc-line__row"><span class="vc-pill vc-pill--gift">' + TAG + 'Free gift</span>' + price + '</div>' +
+    '</div></li>';
+  }
+
+  function bonusHTML(i){
+    var plan = (i.variant_title || '').trim();
+    var price = CFG.bonusValue > 0 ? totalHTML(CFG.bonusValue, 0) : '<span class="vc-line__free">FREE</span>';
+    return '<li class="vc-line">' + imgHTML(i) + '<div class="vc-line__main">' +
+      '<p class="vc-line__title">' + esc(i.product_title) + '</p>' +
+      (plan ? '<p class="vc-line__sub">' + esc(plan) + '</p>' : '') +
+      '<div class="vc-line__row">' + pill('Free bonus') + price + '</div>' +
+    '</div></li>';
+  }
+
+  function extraHTML(i){
+    var qty = i.variant_id === CFG.addon1rantee ? '<span></span>'
+      : '<div class="vc-qty"><button type="button" data-act="qty" data-key="' + esc(i.key) + '" data-qty="' + (i.quantity - 1) + '" aria-label="Decrease quantity">&minus;</button><span>' + i.quantity + '</span><button type="button" data-act="qty" data-key="' + esc(i.key) + '" data-qty="' + (i.quantity + 1) + '" aria-label="Increase quantity">+</button></div>';
+    return '<li class="vc-line">' + imgHTML(i) + '<div class="vc-line__main">' +
+      '<div class="vc-line__top"><p class="vc-line__title">' + esc(i.product_title) + '</p>' +
+        '<button type="button" class="vc-line__trash" data-act="qty" data-key="' + esc(i.key) + '" data-qty="0" aria-label="Remove ' + esc(i.product_title) + '">' + TRASH + '</button></div>' +
+      '<span class="vc-tag">One-time add-on</span>' +
+      '<div class="vc-line__row">' + qty + totalHTML(compareOf(i), shownFinal(i)) + '</div>' +
+    '</div></li>';
+  }
+
+  function lineHTML(i, c){
+    if (isBonus(i)) return bonusHTML(i);
+    if (isMain(i)) return mainHTML(i, c);
+    if (isGift(i)) return giftHTML(i);
+    return extraHTML(i);
+  }
+
+  /* Upsells for this tier, minus anything already added (added ones show as cart lines) */
+  function paidLine(c, id){ return c.items.filter(function(i){ return i.variant_id === id && !isGift(i); })[0]; }
+  function addonList(c){
+    var t = tierOf(c);
+    if (!t) return [];
+    var list = [];
+    if (CFG.addon2) list.push(CFG.addon2);                      /* every order */
+    if (t === 1 && CFG.addon1) list.push(CFG.addon1);               /* tier 1 only */
+    return list.filter(function(id){ return !paidLine(c, id); });
+  }
+  var SHIELD = '<svg viewBox="0 0 24 24" fill="none" stroke="#607a7c" stroke-width="1.6" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
+  function addonHTML(id, c){
+    var a = CFG.info[id] || {};
+    var second = id === CFG.addon2 && c.items.some(function(i){ return isGift(i) && (i.variant_id === CFG.addon2 || i.variant_id === CFG.free2); });
+    var title = second ? a.title2 : a.title, copy = second ? a.copy2 : a.copy;
+    var deal = a.compare > a.price;
+    return '<div class="vc-up">' +
+      (a.img ? '<img class="vc-up__img" src="' + esc(a.img) + '" alt="" width="64" height="64">' : '<span class="vc-up__img vc-up__img--icon">' + SHIELD + '</span>') +
+      '<div class="vc-up__body">' +
+        '<p class="vc-up__title">' + esc(title) + '</p>' +
+        '<p class="vc-up__price">' + (deal ? '<s>' + money(a.compare) + '</s>' : '') + '<b>' + money(a.price) + '</b>' +
+          (deal && CFG.offerFlag ? '<span class="vc-up__flag">' + esc(CFG.offerFlag) + '</span>' : '') + '</p>' +
+        (copy ? '<p class="vc-up__copy">' + esc(copy) + '</p>' : '') +
+        '<button type="button" class="vc-up__add" data-act="add" data-variant="' + id + '">+ Add to order</button>' +
+      '</div></div>';
+  }
+
+  function render(){
+    var c = cart;
+    if (!c) return;
+    var empty = !c.items.length;
+    emptyEl.hidden = !empty;
+    footEl.hidden = empty;
+    shipEl.hidden = empty;
+    noteEl.hidden = empty || !noteEl.textContent.trim();
+    if (empty){ linesEl.innerHTML = ''; addonsEl.hidden = true; addonsEl.innerHTML = ''; return; }
+
+    /* Free gifts first, then the main product, then the bonus, then paid add-ons */
+    var rank = function(i){ return isGift(i) ? 0 : isMain(i) ? 1 : isBonus(i) ? 2 : 3; };
+    var items = c.items.slice().sort(function(a, b){ return rank(a) - rank(b); });
+    linesEl.innerHTML = items.map(function(i){ return lineHTML(i, c); }).join('');
+
+    var list = addonList(c);
+    addonsEl.hidden = !list.length;
+    addonsEl.innerHTML = list.length
+      ? '<div class="vc__addons-head"><h3>{{ st.addons_heading | default: 'Goes Well With' | escape }}</h3><p>Not in your cart yet. Tap to add.</p></div>' + list.map(function(id){ return addonHTML(id, c); }).join('')
+      : '';
+
+    shipEl.hidden = !CFG.freeShip;
+    var left = CFG.freeShip - c.total_price;
+    shipEl.classList.toggle('is-done', left <= 0);
+    el('[data-vc-ship-msg]').innerHTML = left <= 0 ? 'Free Shipping Unlocked!' : 'You\u2019re <b>' + money(left) + '</b> away from free shipping';
+    el('[data-vc-ship-fill]').style.width = (Math.max(0, Math.min(1, c.total_price / CFG.freeShip)) * 100) + '%';
+
+    /* Savings = everything saved vs the crossed-out prices, same numbers as the lines */
+    var saved = c.items.reduce(function(n, i){ return n + Math.max(0, compareOf(i) - shownFinal(i)); }, 0);
+    saveEl.hidden = !(saved > 0);
+    el('[data-vc-save-amt]').textContent = '-' + money(saved);
+
+    var has90 = c.items.some(function(i){ return i.variant_id === CFG.addon1rantee; });
+    el('[data-vc-risk]').innerHTML = '<b>Try it risk-free for ' + (has90 ? CFG.daysExt : CFG.days) + ' days.</b> ' + esc(CFG.riskCopy);
+
+    checkoutBtn.textContent = 'Checkout \u2022 ' + money(c.total_price);
+  }
+
+  /* ---------- events inside the drawer ---------- */
+  root.addEventListener('click', function(e){
+    var b = e.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'tier') setTier(parseInt(b.getAttribute('data-tier'), 10)).catch(function(){});
+    else if (act === 'removesupply') removeSupply();
+    else if (act === 'qty') changeLine(b.getAttribute('data-key'), parseInt(b.getAttribute('data-qty'), 10));
+    else if (act === 'add') addPaid(parseInt(b.getAttribute('data-variant'), 10));
+    else if (act === 'return'){
+      /* Already on that page: close the cart and scroll to the offer instead of reloading */
+      var to = (b.getAttribute('href') || '').split('#')[0];
+      if (to === location.href.split('#')[0]){
+        e.preventDefault();
+        close();
+        var offer = document.querySelector('[data-selected-tier]');
+        if (offer) offer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        else window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+  });
+
+  /* Checkout: start navigating on first touch, not on release */
+  var going = false;
+  function goCheckout(e){
+    if (e) e.preventDefault();
+    if (going || root.classList.contains('is-busy')) return;
+    going = true; checkoutBtn.classList.add('is-going'); checkoutBtn.textContent = 'Loading checkout\u2026';
+    location.href = '/checkout';
+  }
+  checkoutBtn.addEventListener('pointerdown', function(e){ if (e.pointerType === 'mouse' && e.button === 0) goCheckout(e); });
+  checkoutBtn.addEventListener('click', goCheckout);
+  window.addEventListener('pageshow', function(){ going = false; checkoutBtn.classList.remove('is-going'); if (cart) render(); });
+
+  /* ---------- take over the theme's cart entry points ---------- */
+  document.addEventListener('click', function(e){
+    if (root.contains(e.target)) return;
+    var a = e.target.closest('#cart-icon-bubble, a[href="/cart"], a[href$="/cart"], [data-lib-cart-open]');
+    if (!a) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    open();
+  }, true);
+
+  document.addEventListener('submit', function(e){
+    var form = e.target;
+    if (!form.matches || !form.matches('form[action*="/cart/add"]')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var fd = new FormData(form);
+    var id = parseInt(fd.get('id'), 10);
+    if (isBonusId(id)){ open(); return; }
+    if (id === CFG.main){
+      var pick = document.querySelector('[data-selected-tier]');
+      setTier(pick ? parseInt(pick.getAttribute('data-selected-tier'), 10) : 2, { open: true }).catch(function(){});
+    } else {
+      busy(true); open({ noRefresh: true });
+      fetch('/cart/add.js', { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } })
+        .then(function(r){ if (!r.ok) throw new Error('Could not add item'); return getCart(); }).then(afterChange).catch(fail);
+    }
+  }, true);
+
+  /* ---------- preload in the background once the page has loaded ---------- */
+  function warm(){
+    getCart().then(function(){ render(); }).catch(function(){});
+    Object.keys(CFG.info).forEach(function(k){ var u = CFG.info[k].img; if (u){ var im = new Image(); im.src = u; } });
+  }
+  function whenIdle(fn){ ('requestIdleCallback' in window) ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 800); }
+  if (document.readyState === 'complete') whenIdle(warm);
+  else window.addEventListener('load', function(){ whenIdle(warm); });
+
+  if (location.pathname.replace(/\/$/, '') === '/cart') open();
+
+  window.LibCart = { open: open, close: close, setTier: setTier, refresh: refresh, config: CFG, errorText: errText };
+  document.documentElement.classList.add('lib-cart-ready');
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Lib Cart Drawer",
+  "tag": "div",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Products"
+    },
+    {
+      "type": "product",
+      "id": "main_product",
+      "label": "Main product (sold in tiers of 1, 2, 3)"
+    },
+    {
+      "type": "product",
+      "id": "free_gift_1_product",
+      "label": "Free gift 1 (a $0 copy)",
+      "info": "Added free with 2 or 3 units."
+    },
+    {
+      "type": "product",
+      "id": "free_gift_2_product",
+      "label": "Free gift 2 (a $0 copy)",
+      "info": "Added free with 3 units."
+    },
+    {
+      "type": "product",
+      "id": "bonus_product",
+      "label": "Free bonus with every order",
+      "info": "Optional. Must be priced at $0. With 3 variants, each tier gets its own."
+    },
+    {
+      "type": "number",
+      "id": "bonus_value",
+      "label": "Bonus value shown crossed out (dollars)",
+      "default": 0,
+      "info": "0 just shows FREE."
+    },
+    {
+      "type": "header",
+      "content": "Paid add-ons"
+    },
+    {
+      "type": "text",
+      "id": "addons_heading",
+      "label": "Heading",
+      "default": "Goes Well With"
+    },
+    {
+      "type": "product",
+      "id": "addon_1_product",
+      "label": "Add-on 1",
+      "info": "Offered with 1 unit. Usually the paid version of gift 1."
+    },
+    {
+      "type": "text",
+      "id": "addon_1_title",
+      "label": "Add-on 1 title",
+      "info": "Blank uses the product title."
+    },
+    {
+      "type": "textarea",
+      "id": "addon_1_copy",
+      "label": "Add-on 1 text"
+    },
+    {
+      "type": "product",
+      "id": "addon_2_product",
+      "label": "Add-on 2",
+      "info": "Offered on every order. Usually the paid version of gift 2."
+    },
+    {
+      "type": "text",
+      "id": "addon_2_title",
+      "label": "Add-on 2 title",
+      "info": "Blank uses the product title."
+    },
+    {
+      "type": "textarea",
+      "id": "addon_2_copy",
+      "label": "Add-on 2 text"
+    },
+    {
+      "type": "text",
+      "id": "addon_2_second_title",
+      "label": "Add-on 2 title when it is already a free gift",
+      "info": "Blank uses the product title."
+    },
+    {
+      "type": "textarea",
+      "id": "addon_2_second_copy",
+      "label": "Add-on 2 text when it is already a free gift"
+    },
+    {
+      "type": "text",
+      "id": "offer_flag",
+      "label": "Badge on discounted add-ons",
+      "info": "Shows only when the add-on has a compare-at price."
+    },
+    {
+      "type": "header",
+      "content": "Wording"
+    },
+    {
+      "type": "text",
+      "id": "unit_name",
+      "label": "Unit name (one)",
+      "default": "Unit"
+    },
+    {
+      "type": "text",
+      "id": "unit_name_plural",
+      "label": "Unit name (several)",
+      "default": "Units"
+    },
+    {
+      "type": "text",
+      "id": "supply_label",
+      "label": "Text after the tier number",
+      "default": "-Month Supply",
+      "info": "e.g. \"-Month Supply\" gives \"2-Month Supply\". Blank uses the unit name."
+    },
+    {
+      "type": "text",
+      "id": "sub_line",
+      "label": "Extra line under the main product"
+    },
+    {
+      "type": "text",
+      "id": "cart_note",
+      "label": "Note under the cart items"
+    },
+    {
+      "type": "text",
+      "id": "empty_button",
+      "label": "Empty cart button",
+      "default": "Start shopping"
+    },
+    {
+      "type": "header",
+      "content": "Shipping and guarantee"
+    },
+    {
+      "type": "number",
+      "id": "free_ship_threshold",
+      "label": "Free shipping over (dollars)",
+      "default": 50,
+      "info": "Set 0 to hide the bar. Must match your shipping settings."
+    },
+    {
+      "type": "number",
+      "id": "guarantee_days",
+      "label": "Guarantee days",
+      "default": 30
+    },
+    {
+      "type": "textarea",
+      "id": "guarantee_copy",
+      "label": "Guarantee text",
+      "default": "If you don't love it, we'll refund you 100%."
+    },
+    {
+      "type": "product",
+      "id": "guarantee_product",
+      "label": "Extended guarantee product (optional)",
+      "info": "When it is in the cart, the days below are shown. Allowed with 3 units only."
+    },
+    {
+      "type": "number",
+      "id": "guarantee_days_extended",
+      "label": "Extended guarantee days",
+      "default": 90
+    }
+  ]
+}
+{% endschema %}

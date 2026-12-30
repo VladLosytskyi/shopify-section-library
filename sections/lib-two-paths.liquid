@@ -1,0 +1,500 @@
+{%- comment -%}
+  Lib Two Paths
+  Two cards: life with the product vs. without. List items are one per line.
+{%- endcomment -%}
+
+{%- liquid
+  assign sid = 'lib-tp-' | append: section.id
+  assign with_items = section.settings.with_items | newline_to_br | split: '<br />'
+  assign without_items = section.settings.without_items | newline_to_br | split: '<br />'
+
+  if section.settings.with_image != blank
+    assign with_img = section.settings.with_image | image_url: width: 400
+  else
+    assign with_img = section.settings.with_image_url
+  endif
+  if section.settings.without_image != blank
+    assign without_img = section.settings.without_image | image_url: width: 400
+  else
+    assign without_img = section.settings.without_image_url
+  endif
+-%}
+
+{%- style -%}
+  #{{ sid }}, #{{ sid }} * { box-sizing: border-box; }
+  #{{ sid }} {
+    background: {{ section.settings.section_bg }};
+    padding: {{ section.settings.pad_mobile }}px 16px;
+  }
+  #{{ sid }} .tp-wrap { max-width: 980px; margin: 0 auto; }
+
+  #{{ sid }} .tp-heading {
+    text-align: center;
+    font-size: {{ section.settings.heading_size_mobile }}px !important;
+    font-weight: 700 !important;
+    line-height: 1.45 !important;
+    letter-spacing: -0.01em !important;
+    color: {{ section.settings.heading_color }} !important;
+    margin: 0 0 8px !important;
+  }
+  #{{ sid }} .tp-hl {
+    background: {{ section.settings.accent_color }};
+    color: #ffffff;
+    padding: 0 0.3em;
+    border-radius: 4px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  #{{ sid }} .tp-sub {
+    text-align: center;
+    font-size: 15px !important;
+    line-height: 1.5 !important;
+    color: {{ section.settings.text_color }} !important;
+    max-width: 560px;
+    margin: 0 auto 28px !important;
+  }
+
+  #{{ sid }} .tp-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 0 0 28px; }
+  #{{ sid }} .tp-card {
+    border-radius: 14px;
+    padding: 22px 18px 10px;
+    margin: 0;
+  }
+  #{{ sid }} .tp-card--with {
+    background: {{ section.settings.with_bg }};
+    border: 1.5px solid {{ section.settings.accent_color }};
+  }
+  #{{ sid }} .tp-card--without {
+    background: {{ section.settings.without_bg }};
+    border: 1px solid #e6dcda;
+  }
+  #{{ sid }} .tp-img { display: block; height: 64px; width: auto; margin: 0 auto 10px; object-fit: contain; }
+  #{{ sid }} .tp-card h3 {
+    text-align: center;
+    font-size: 19px !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    margin: 0 0 12px !important;
+  }
+  #{{ sid }} .tp-card--with h3 { color: {{ section.settings.heading_color }} !important; }
+  #{{ sid }} .tp-card--without h3 { color: {{ section.settings.without_color }} !important; }
+  #{{ sid }} .tp-list { list-style: none; margin: 0; padding: 0; }
+  #{{ sid }} .tp-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 0 !important;
+    margin: 0 !important;
+    border-top: 1px solid rgba(0, 0, 0, 0.07);
+    font-size: 15px !important;
+    line-height: 1.45 !important;
+    color: {{ section.settings.text_color }} !important;
+  }
+  #{{ sid }} .tp-list li:first-child { border-top: 0; }
+  #{{ sid }} .tp-list svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+
+  #{{ sid }} .tp-review {
+    max-width: 760px;
+    margin: 0 auto 24px;
+    background: {{ section.settings.card_bg }};
+    border-radius: 10px;
+    padding: 18px 18px 16px;
+  }
+  #{{ sid }} .tp-stars { display: flex; gap: 2px; margin: 0 0 8px; }
+  #{{ sid }} .tp-stars svg { width: 16px; height: 16px; display: block; }
+  #{{ sid }} .tp-review blockquote {
+    font-size: 15px !important;
+    font-style: italic;
+    line-height: 1.5 !important;
+    color: {{ section.settings.text_color }} !important;
+    margin: 0 0 12px !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  #{{ sid }} .tp-who { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+  #{{ sid }} .tp-name { font-size: 14px !important; font-weight: 700 !important; color: {{ section.settings.heading_color }} !important; margin: 0 !important; }
+  #{{ sid }} .tp-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 13px !important; font-weight: 600 !important;
+    color: {{ section.settings.badge_color }} !important; margin: 0 !important;
+  }
+  #{{ sid }} .tp-badge svg { width: 14px; height: 14px; display: block; }
+
+  #{{ sid }} .tp-cta {
+    display: block; width: 100%; max-width: 480px; margin: 0 auto;
+    padding: 17px 24px;
+    background: {{ section.settings.button_bg }};
+    color: {{ section.settings.button_text_color }};
+    font-size: 15px; font-weight: 600; line-height: 1.3;
+    text-align: center; text-decoration: none;
+    border-radius: 999px; transition: opacity 0.2s ease;
+  }
+  #{{ sid }} .tp-cta:hover { opacity: 0.9; }
+  #{{ sid }} .tp-cta:focus-visible { outline: 2px solid {{ section.settings.button_bg }}; outline-offset: 3px; }
+  #{{ sid }} .tp-note {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 14px !important; line-height: 1.3 !important;
+    color: {{ section.settings.text_color }} !important;
+    margin: 12px 0 0 !important;
+  }
+  #{{ sid }} .tp-note svg { width: 15px; height: 15px; }
+
+  @media (min-width: 769px) {
+    #{{ sid }} { padding: {{ section.settings.pad_desktop }}px 40px; }
+    #{{ sid }} .tp-heading { font-size: {{ section.settings.heading_size_desktop }}px !important; }
+    #{{ sid }} .tp-sub { font-size: 16px !important; margin-bottom: 36px !important; }
+    #{{ sid }} .tp-cards { grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 36px; }
+    #{{ sid }} .tp-card { padding: 26px 24px 12px; }
+    #{{ sid }} .tp-review { padding: 22px 24px 20px; margin-bottom: 32px; }
+    #{{ sid }} .tp-cta { padding: 18px 24px; }
+  }
+{%- endstyle -%}
+
+<section id="{{ sid }}" class="lib-two-paths" aria-label="{{ section.settings.heading_plain | append: ' ' | append: section.settings.heading_hl | escape }}">
+  <div class="tp-wrap">
+
+    <h2 class="tp-heading">
+      {{- section.settings.heading_plain -}}
+      {%- if section.settings.heading_hl != blank %} <span class="tp-hl">{{ section.settings.heading_hl }}</span>{%- endif -%}
+    </h2>
+    {%- if section.settings.sub != blank -%}<p class="tp-sub">{{ section.settings.sub }}</p>{%- endif -%}
+
+    <div class="tp-cards">
+      <div class="tp-card tp-card--with">
+        {%- if with_img != blank -%}<img class="tp-img" src="{{ with_img }}" alt="" loading="lazy" width="200" height="64">{%- endif -%}
+        <h3>{{ section.settings.with_title }}</h3>
+        <ul class="tp-list" role="list">
+          {%- for item in with_items -%}
+            {%- assign t = item | strip -%}
+            {%- if t != blank -%}
+              <li>
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4.5 10.5l3.7 3.7 7.3-8" fill="none" stroke="{{ section.settings.check_color }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>{{ t }}</span>
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      </div>
+
+      <div class="tp-card tp-card--without">
+        {%- if without_img != blank -%}<img class="tp-img" src="{{ without_img }}" alt="" loading="lazy" width="200" height="64">{%- endif -%}
+        <h3>{{ section.settings.without_title }}</h3>
+        <ul class="tp-list" role="list">
+          {%- for item in without_items -%}
+            {%- assign t = item | strip -%}
+            {%- if t != blank -%}
+              <li>
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 6l8 8M14 6l-8 8" fill="none" stroke="{{ section.settings.without_color }}" stroke-width="2.2" stroke-linecap="round"/></svg>
+                <span>{{ t }}</span>
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      </div>
+    </div>
+
+    {%- if section.settings.review_text != blank -%}
+      <figure class="tp-review">
+        <div class="tp-stars" role="img" aria-label="Rated 5 out of 5">
+          {%- for i in (1..5) -%}
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path fill="{{ section.settings.star_color }}" d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z"/></svg>
+          {%- endfor -%}
+        </div>
+        <blockquote>“{{ section.settings.review_text }}”</blockquote>
+        {%- if section.settings.review_name != blank or section.settings.review_badge != blank -%}
+          <figcaption class="tp-who">
+            {%- if section.settings.review_name != blank -%}
+              <p class="tp-name">{{ section.settings.review_name }}{% if section.settings.review_age != blank %} | {{ section.settings.review_age }}{% endif %}</p>
+            {%- endif -%}
+            {%- if section.settings.review_badge != blank -%}
+              <p class="tp-badge">
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="10" fill="{{ section.settings.badge_color }}"/><path d="M5.8 10.3l2.8 2.8 5.6-5.8" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                {{ section.settings.review_badge }}
+              </p>
+            {%- endif -%}
+          </figcaption>
+        {%- endif -%}
+      </figure>
+    {%- endif -%}
+
+    {%- if section.settings.cta_text != blank -%}
+      <a href="{{ section.settings.cta_link | default: '#bundle' }}" class="tp-cta">{{ section.settings.cta_text }}</a>
+    {%- endif -%}
+    {%- if section.settings.cta_note != blank -%}
+      <p class="tp-note">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        {{ section.settings.cta_note }}
+      </p>
+    {%- endif -%}
+
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Lib Two Paths",
+  "tag": "div",
+  "class": "lib-pdp-two-paths",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Headline"
+    },
+    {
+      "type": "text",
+      "id": "heading_plain",
+      "label": "Headline (plain part)",
+      "default": "Two Paths"
+    },
+    {
+      "type": "text",
+      "id": "heading_hl",
+      "label": "Headline (highlighted part)",
+      "default": "From Here"
+    },
+    {
+      "type": "textarea",
+      "id": "sub",
+      "label": "Sub-headline",
+      "default": "One keeps things the way they are. The other changes them."
+    },
+    {
+      "type": "header",
+      "content": "Card: with Brand"
+    },
+    {
+      "type": "image_picker",
+      "id": "with_image",
+      "label": "Small image (optional)",
+      "info": "e.g. the stick + box. Shown above the title."
+    },
+    {
+      "type": "text",
+      "id": "with_image_url",
+      "label": "Image URL (fallback)"
+    },
+    {
+      "type": "text",
+      "id": "with_title",
+      "label": "Title",
+      "default": "With us"
+    },
+    {
+      "type": "textarea",
+      "id": "with_items",
+      "label": "Items (one per line)",
+      "default": "First benefit\nSecond benefit\nThird benefit\nFourth benefit"
+    },
+    {
+      "type": "header",
+      "content": "Card: without"
+    },
+    {
+      "type": "image_picker",
+      "id": "without_image",
+      "label": "Small image (optional)",
+      "info": "e.g. a few half-used jars. Shown above the title."
+    },
+    {
+      "type": "text",
+      "id": "without_image_url",
+      "label": "Image URL (fallback)"
+    },
+    {
+      "type": "text",
+      "id": "without_title",
+      "label": "Title",
+      "default": "Without it"
+    },
+    {
+      "type": "textarea",
+      "id": "without_items",
+      "label": "Items (one per line)",
+      "default": "First frustration\nSecond frustration\nThird frustration\nFourth frustration"
+    },
+    {
+      "type": "header",
+      "content": "Review"
+    },
+    {
+      "type": "textarea",
+      "id": "review_text",
+      "label": "Review",
+      "default": "Paste a real customer review here."
+    },
+    {
+      "type": "text",
+      "id": "review_name",
+      "label": "Name",
+      "info": "Add the reviewer's real first name + initial."
+    },
+    {
+      "type": "text",
+      "id": "review_age",
+      "label": "Age"
+    },
+    {
+      "type": "text",
+      "id": "review_badge",
+      "label": "Badge",
+      "default": "Verified purchase"
+    },
+    {
+      "type": "header",
+      "content": "CTA"
+    },
+    {
+      "type": "text",
+      "id": "cta_text",
+      "label": "Button text",
+      "default": "Try It Risk-Free"
+    },
+    {
+      "type": "url",
+      "id": "cta_link",
+      "label": "Button link"
+    },
+    {
+      "type": "text",
+      "id": "cta_note",
+      "label": "Line under button",
+      "default": "30-Day Money-Back Guarantee"
+    },
+    {
+      "type": "header",
+      "content": "Font sizes"
+    },
+    {
+      "type": "range",
+      "id": "heading_size_mobile",
+      "label": "Headline (mobile)",
+      "min": 20,
+      "max": 40,
+      "step": 1,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "heading_size_desktop",
+      "label": "Headline (desktop)",
+      "min": 28,
+      "max": 56,
+      "step": 1,
+      "unit": "px",
+      "default": 36
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "section_bg",
+      "label": "Section background",
+      "default": "#edf4f5"
+    },
+    {
+      "type": "color",
+      "id": "with_bg",
+      "label": "With-card background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "without_bg",
+      "label": "Without-card background",
+      "default": "#f7f3f2"
+    },
+    {
+      "type": "color",
+      "id": "card_bg",
+      "label": "Review card background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "heading_color",
+      "label": "Headlines",
+      "default": "#111111"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Body text",
+      "default": "#1a1a1a"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Accent (highlight, with-card border)",
+      "default": "#607a7c"
+    },
+    {
+      "type": "color",
+      "id": "check_color",
+      "label": "Check icons",
+      "default": "#4d8a6a"
+    },
+    {
+      "type": "color",
+      "id": "without_color",
+      "label": "Without-card title + X icons",
+      "default": "#a65d55"
+    },
+    {
+      "type": "color",
+      "id": "star_color",
+      "label": "Stars",
+      "default": "#ffc032"
+    },
+    {
+      "type": "color",
+      "id": "badge_color",
+      "label": "Review badge",
+      "default": "#4d6567"
+    },
+    {
+      "type": "color",
+      "id": "button_bg",
+      "label": "Button background",
+      "default": "#2a3d3e"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Button text",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "Spacing"
+    },
+    {
+      "type": "range",
+      "id": "pad_mobile",
+      "label": "Top/bottom padding (mobile)",
+      "min": 20,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 44
+    },
+    {
+      "type": "range",
+      "id": "pad_desktop",
+      "label": "Top/bottom padding (desktop)",
+      "min": 20,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 64
+    }
+  ],
+  "presets": [
+    {
+      "name": "Lib Two Paths"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,900 @@
+{%- comment -%}
+  Lib Real Results
+  Endless review carousel. Each card takes a before/after pair or a single photo.
+{%- endcomment -%}
+
+{%- assign sid = 'lib-rr-' | append: section.id -%}
+
+{%- style -%}
+  #{{ sid }}, #{{ sid }} * { box-sizing: border-box; }
+  #{{ sid }} {
+    background: {{ section.settings.section_bg }};
+    padding: {{ section.settings.pad_mobile }}px 0;
+  }
+
+  #{{ sid }} .rr-wrap {
+    position: relative;
+    max-width: 1320px;
+    margin: 0 auto;
+  }
+
+  /* ---------- Heading ---------- */
+  #{{ sid }} .rr-head {
+    text-align: center;
+    padding: 0 16px;
+    margin-bottom: 24px;
+  }
+
+  #{{ sid }} .rr-title {
+    font-size: 28px !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    letter-spacing: -0.01em !important;
+    color: {{ section.settings.heading_color }} !important;
+    margin: 0 0 10px !important;
+  }
+
+  #{{ sid }} .rr-sub {
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    line-height: 1.4 !important;
+    color: {{ section.settings.gold_color }} !important;
+    margin: 0 !important;
+  }
+
+  /* ---------- Track ---------- */
+  #{{ sid }} .rr-track {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 0 16px;
+    scroll-padding: 0 16px;
+    margin: 0;
+    list-style: none;
+  }
+
+  #{{ sid }} .rr-track::-webkit-scrollbar { display: none; }
+
+  #{{ sid }} .rr-card {
+    flex: 0 0 80%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always; /* mobile: one card per swipe, however hard */
+    display: flex;
+    flex-direction: column;
+    background: {{ section.settings.card_bg }};
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #{{ sid }} .rr-img {
+    display: block;
+    width: 100%;
+    height: {{ section.settings.img_height_mobile }}px;
+    object-fit: cover;
+    object-position: center top;
+    margin: 0;
+  }
+
+  /* Before / After split */
+  #{{ sid }} .rr-ba {
+    position: relative;
+    display: flex;
+    gap: 2px;
+    height: {{ section.settings.img_height_mobile }}px;
+    background: #ffffff;
+  }
+
+  #{{ sid }} .rr-ba__half {
+    position: relative;
+    flex: 1 1 50%;
+    min-width: 0;
+    margin: 0;
+  }
+
+  #{{ sid }} .rr-ba__half img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    margin: 0;
+  }
+
+  #{{ sid }} .rr-ba__tag {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    background: #ffffff;
+    color: #111111;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 5px 9px;
+    border-radius: 999px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    white-space: nowrap;
+  }
+
+  #{{ sid }} .rr-body {
+    padding: 16px 16px 20px;
+    flex: 1;
+  }
+
+  /* Objection title */
+  #{{ sid }} .rr-card-title {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    letter-spacing: -0.005em !important;
+    color: {{ section.settings.text_color }} !important;
+    margin: 0 0 10px !important;
+  }
+
+  #{{ sid }} .rr-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  #{{ sid }} .rr-name {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    color: {{ section.settings.text_color }} !important;
+    margin: 0 !important;
+  }
+
+  /* Stars */
+  #{{ sid }} .rr-stars {
+    display: inline-flex;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  #{{ sid }} .rr-stars svg {
+    width: 17px;
+    height: 17px;
+    display: block;
+  }
+
+  #{{ sid }} .rr-verified {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    line-height: 1.3 !important;
+    color: {{ section.settings.verified_color }} !important;
+    margin: 0 0 8px !important;
+  }
+
+  #{{ sid }} .rr-verified--tester {
+    color: {{ section.settings.tester_color }} !important;
+  }
+
+  #{{ sid }} .rr-verified svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    display: block;
+  }
+
+  #{{ sid }} .rr-text {
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    line-height: 1.45 !important;
+    color: {{ section.settings.text_color }} !important;
+    margin: 0 !important;
+  }
+
+  /* ---------- Arrows ---------- */
+  #{{ sid }} .rr-nav {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 24px;
+  }
+
+  #{{ sid }} .rr-arrow {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid {{ section.settings.accent_color }};
+    background: #ffffff;
+    color: {{ section.settings.accent_color }};
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: opacity 0.2s ease, background 0.2s ease;
+  }
+
+  #{{ sid }} .rr-arrow svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+  }
+
+  #{{ sid }} .rr-arrow:hover {
+    background: {{ section.settings.card_bg }};
+  }
+
+  #{{ sid }} .rr-arrow:focus-visible {
+    outline: 2px solid {{ section.settings.accent_color }};
+    outline-offset: 2px;
+  }
+
+  /* ---------- Desktop ---------- */
+  @media (min-width: 769px) {
+    #{{ sid }} {
+      padding: {{ section.settings.pad_desktop }}px 0;
+    }
+
+    #{{ sid }} .rr-wrap {
+      padding: 0 64px;
+    }
+
+    #{{ sid }} .rr-head {
+      margin-bottom: 36px;
+    }
+
+    #{{ sid }} .rr-title {
+      font-size: 36px !important;
+    }
+
+    #{{ sid }} .rr-sub {
+      font-size: 17px !important;
+    }
+
+    #{{ sid }} .rr-track {
+      gap: 16px;
+      padding: 0;
+      scroll-padding: 0;
+    }
+
+    #{{ sid }} .rr-card {
+      {%- assign per = section.settings.cards_desktop | plus: 0 -%}
+      {%- assign gaps = per | minus: 1 | times: 16 -%}
+      flex: 0 0 calc((100% - {{ gaps }}px) / {{ per }});
+      scroll-snap-stop: normal;
+    }
+
+    #{{ sid }} .rr-img,
+    #{{ sid }} .rr-ba {
+      height: {{ section.settings.img_height_desktop }}px;
+    }
+
+    #{{ sid }} .rr-ba__tag {
+      font-size: 12px;
+      padding: 6px 10px;
+    }
+
+    #{{ sid }} .rr-card-title {
+      font-size: 17px !important;
+    }
+
+    #{{ sid }} .rr-stars svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    #{{ sid }} .rr-nav {
+      margin: 0;
+    }
+
+    #{{ sid }} .rr-arrow {
+      position: absolute;
+      top: calc(50% + 40px);
+      transform: translateY(-50%);
+      z-index: 2;
+    }
+
+    #{{ sid }} .rr-arrow--prev { left: 14px; }
+    #{{ sid }} .rr-arrow--next { right: 14px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #{{ sid }} .rr-track { scroll-behavior: auto; }
+  }
+{%- endstyle -%}
+
+<div id="{{ sid }}" class="lib-rr">
+  <div class="rr-wrap">
+
+    <div class="rr-head">
+      <h2 class="rr-title">{{ section.settings.heading }}</h2>
+      {%- if section.settings.subheading != blank -%}
+        <p class="rr-sub">{{ section.settings.subheading }}</p>
+      {%- endif -%}
+    </div>
+
+    <ul class="rr-track" role="list" aria-label="{{ section.settings.heading | escape }}">
+      {%- for block in section.blocks -%}
+        {%- liquid
+          if block.settings.image != blank
+            assign img_src = block.settings.image | image_url: width: 800
+          else
+            assign img_src = block.settings.image_url
+          endif
+          assign rating = block.settings.rating | plus: 0
+
+          assign has_ba = false
+          if block.settings.before_image != blank and block.settings.after_image != blank
+            assign has_ba = true
+          endif
+
+          assign badge_label = ''
+          case block.settings.badge
+            when 'verified'
+              assign badge_label = section.settings.verified_label
+            when 'tester'
+              assign badge_label = section.settings.tester_label
+          endcase
+        -%}
+        <li class="rr-card" {{ block.shopify_attributes }}>
+
+          {%- if has_ba -%}
+            <div class="rr-ba">
+              <figure class="rr-ba__half">
+                <img
+                  src="{{ block.settings.before_image | image_url: width: 500 }}"
+                  alt="{{ block.settings.name | escape }} before"
+                  loading="lazy"
+                  width="500"
+                  height="560"
+                >
+                <span class="rr-ba__tag">{{ section.settings.before_label }}</span>
+              </figure>
+              <figure class="rr-ba__half">
+                <img
+                  src="{{ block.settings.after_image | image_url: width: 500 }}"
+                  alt="{{ block.settings.name | escape }} after"
+                  loading="lazy"
+                  width="500"
+                  height="560"
+                >
+                <span class="rr-ba__tag">
+                  {{- section.settings.after_label -}}
+                  {%- if block.settings.week != blank %} · {{ block.settings.week }}{%- endif -%}
+                </span>
+              </figure>
+            </div>
+          {%- elsif img_src != blank -%}
+            <img
+              class="rr-img"
+              src="{{ img_src }}"
+              alt="{{ block.settings.image_alt | escape }}"
+              loading="lazy"
+              width="800"
+              height="560"
+            >
+          {%- endif -%}
+
+          <div class="rr-body">
+            {%- if block.settings.title != blank -%}
+              <h3 class="rr-card-title">{{ block.settings.title }}</h3>
+            {%- endif -%}
+
+            <div class="rr-top">
+              <p class="rr-name">
+                {{- block.settings.name -}}
+                {%- if block.settings.age != blank -%}, {{ block.settings.age }}{%- endif -%}
+              </p>
+              <span class="rr-stars" role="img" aria-label="Rated {{ rating }} out of 5">
+                {%- for i in (1..5) -%}
+                  <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                    <path fill="{% if i <= rating %}{{ section.settings.star_color }}{% else %}#d6dcdc{% endif %}" d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z"/>
+                  </svg>
+                {%- endfor -%}
+              </span>
+            </div>
+
+            {%- if badge_label != blank -%}
+              {%- liquid
+                if block.settings.badge == 'tester'
+                  assign badge_color = section.settings.tester_color
+                else
+                  assign badge_color = section.settings.verified_color
+                endif
+              -%}
+              <p class="rr-verified{% if block.settings.badge == 'tester' %} rr-verified--tester{% endif %}">
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                  <circle cx="10" cy="10" r="10" fill="{{ badge_color }}"/>
+                  <path d="M5.8 10.3l2.8 2.8 5.6-5.8" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                {{ badge_label }}
+              </p>
+            {%- endif -%}
+
+            <p class="rr-text">{{ block.settings.review }}</p>
+          </div>
+        </li>
+      {%- endfor -%}
+    </ul>
+
+    <div class="rr-nav">
+      <button type="button" class="rr-arrow rr-arrow--prev" aria-label="Previous reviews">
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="rr-arrow rr-arrow--next" aria-label="Next reviews">
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById('{{ sid }}');
+  if (!root || root.dataset.rrInit) return;
+  root.dataset.rrInit = '1';
+
+  var track = root.querySelector('.rr-track');
+  var prev = root.querySelector('.rr-arrow--prev');
+  var next = root.querySelector('.rr-arrow--next');
+  if (!track || !prev || !next) return;
+
+  var reals = Array.prototype.slice.call(track.querySelectorAll('.rr-card'));
+  var n = reals.length;
+  if (n < 2) {
+    root.querySelector('.rr-nav').style.display = 'none';
+    return;
+  }
+
+  var desktopMq = window.matchMedia('(min-width: 769px)');
+  var reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* ---- Endless loop: one full copy of the reviews on each side ---- */
+  function makeClone(card) {
+    var c = card.cloneNode(true);
+    c.classList.add('rr-clone');
+    c.setAttribute('aria-hidden', 'true');
+    c.setAttribute('inert', '');
+    Array.prototype.slice.call(c.attributes).forEach(function (a) {
+      if (a.name.indexOf('data-shopify') === 0) c.removeAttribute(a.name);
+    });
+    Array.prototype.forEach.call(c.querySelectorAll('img'), function (img) {
+      img.setAttribute('loading', 'lazy');
+    });
+    return c;
+  }
+
+  var before = document.createDocumentFragment();
+  var after = document.createDocumentFragment();
+  reals.forEach(function (card) {
+    before.appendChild(makeClone(card));
+    after.appendChild(makeClone(card));
+  });
+  track.insertBefore(before, track.firstChild);
+  track.appendChild(after);
+  var firstClone = track.firstElementChild;
+
+  function pad() { return parseFloat(getComputedStyle(track).scrollPaddingLeft) || 0; }
+  function cardStep() {
+    var cs = getComputedStyle(track);
+    var gap = parseFloat(cs.columnGap || cs.gap) || 0;
+    return reals[0].getBoundingClientRect().width + gap;
+  }
+  function base() { return reals[0].offsetLeft - pad(); }
+  function setWidth() { return reals[0].offsetLeft - firstClone.offsetLeft; }
+  function stepCount() { return desktopMq.matches ? 2 : 1; }
+  function visible() { return Math.max(1, Math.round(track.clientWidth / cardStep())); }
+  function currentIndex() { return Math.round((track.scrollLeft - base()) / cardStep()); }
+
+  function jump(x) {
+    track.style.scrollBehavior = 'auto';
+    track.scrollLeft = x;
+    void track.offsetWidth;
+    track.style.scrollBehavior = '';
+  }
+
+  /* Move from a copy back to the matching real card, invisibly */
+  function normalize() {
+    var w = setWidth();
+    var b = base();
+    var x = track.scrollLeft;
+    if (x < b - 2) jump(x + w);
+    else if (x >= b + w - 2) jump(x - w);
+  }
+
+  var target = null;
+  var idx = 0;
+  var dragging = false;
+
+  function go(dir) {
+    var t = (target !== null ? target : currentIndex()) + dir * stepCount();
+    var maxIdx = 2 * n - visible();
+    if (t < -n || t > maxIdx) {
+      var shift = t < -n ? n : -n;
+      jump(track.scrollLeft + (shift > 0 ? setWidth() : -setWidth()));
+      t += shift;
+    }
+    target = t;
+    track.scrollTo({
+      left: base() + t * cardStep(),
+      behavior: reduceMq.matches ? 'auto' : 'smooth'
+    });
+  }
+
+  function settle() {
+    if (dragging) return;
+    target = null;
+    normalize();
+    idx = currentIndex();
+  }
+
+  prev.addEventListener('click', function () { go(-1); });
+  next.addEventListener('click', function () { go(1); });
+
+  var settleTimer;
+  track.addEventListener('scroll', function () {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(settle, 140);
+  }, { passive: true });
+  if ('onscrollend' in window) track.addEventListener('scrollend', settle);
+
+  track.addEventListener('touchstart', function () { dragging = true; }, { passive: true });
+  track.addEventListener('touchend', function () {
+    dragging = false;
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(settle, 140);
+  }, { passive: true });
+
+  var resizeTimer;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      jump(base() + idx * cardStep());
+    }, 150);
+  });
+
+  /* Start on the first real review */
+  requestAnimationFrame(function () {
+    jump(base());
+    idx = 0;
+  });
+
+  /* Theme editor: selecting a block scrolls to its real card */
+  document.addEventListener('shopify:block:select', function (e) {
+    if (!root.contains(e.target)) return;
+    var card = e.target.closest ? e.target.closest('.rr-card') : null;
+    if (!card || card.classList.contains('rr-clone')) return;
+    jump(card.offsetLeft - pad());
+    idx = currentIndex();
+  });
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Lib Real Results",
+  "tag": "section",
+  "class": "lib-pdp-real-results",
+  "max_blocks": 12,
+  "settings": [
+    {
+      "type": "header",
+      "content": "Heading"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Real People. Real Results."
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Subheading",
+      "default": "What customers say"
+    },
+    {
+      "type": "header",
+      "content": "Badges & labels"
+    },
+    {
+      "type": "text",
+      "id": "verified_label",
+      "label": "Verified badge text",
+      "default": "Verified purchase"
+    },
+    {
+      "type": "text",
+      "id": "tester_label",
+      "label": "Tester badge text",
+      "default": "Product tester"
+    },
+    {
+      "type": "text",
+      "id": "before_label",
+      "label": "Before pill",
+      "default": "Before"
+    },
+    {
+      "type": "text",
+      "id": "after_label",
+      "label": "After pill",
+      "default": "After"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "cards_desktop",
+      "label": "Cards visible on desktop",
+      "options": [
+        {
+          "value": "3",
+          "label": "3"
+        },
+        {
+          "value": "4",
+          "label": "4"
+        }
+      ],
+      "default": "4"
+    },
+    {
+      "type": "range",
+      "id": "img_height_mobile",
+      "label": "Image height (mobile)",
+      "min": 140,
+      "max": 320,
+      "step": 10,
+      "unit": "px",
+      "default": 220
+    },
+    {
+      "type": "range",
+      "id": "img_height_desktop",
+      "label": "Image height (desktop)",
+      "min": 140,
+      "max": 320,
+      "step": 10,
+      "unit": "px",
+      "default": 260
+    },
+    {
+      "type": "range",
+      "id": "pad_mobile",
+      "label": "Top/bottom padding (mobile)",
+      "min": 20,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "pad_desktop",
+      "label": "Top/bottom padding (desktop)",
+      "min": 20,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 56
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "section_bg",
+      "label": "Section background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "heading_color",
+      "label": "Heading",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "gold_color",
+      "label": "Subheading (gold)",
+      "default": "#8c6f2c"
+    },
+    {
+      "type": "color",
+      "id": "card_bg",
+      "label": "Card background",
+      "default": "#edf4f5"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Card text",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "star_color",
+      "label": "Stars",
+      "default": "#ffc032"
+    },
+    {
+      "type": "color",
+      "id": "verified_color",
+      "label": "Verified badge",
+      "default": "#4d6567",
+      "info": "Slightly darker than #607a7c so it passes contrast on the card background."
+    },
+    {
+      "type": "color",
+      "id": "tester_color",
+      "label": "Tester badge",
+      "default": "#7a5f22"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Arrows",
+      "default": "#607a7c"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "review",
+      "name": "Review",
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Objection title",
+          "info": "e.g. I had tried everything else"
+        },
+        {
+          "type": "header",
+          "content": "Before / after (optional)"
+        },
+        {
+          "type": "image_picker",
+          "id": "before_image",
+          "label": "Before image"
+        },
+        {
+          "type": "image_picker",
+          "id": "after_image",
+          "label": "After image",
+          "info": "Add both to show a split before/after instead of the photo below."
+        },
+        {
+          "type": "text",
+          "id": "week",
+          "label": "Week label on After pill",
+          "info": "e.g. Week 6"
+        },
+        {
+          "type": "header",
+          "content": "Photo (shown when no before/after)"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Photo",
+          "info": "Takes priority over the URL below."
+        },
+        {
+          "type": "text",
+          "id": "image_url",
+          "label": "Photo URL (fallback)"
+        },
+        {
+          "type": "text",
+          "id": "image_alt",
+          "label": "Photo alt text",
+          "default": "Customer photo"
+        },
+        {
+          "type": "header",
+          "content": "Reviewer"
+        },
+        {
+          "type": "text",
+          "id": "name",
+          "label": "Name",
+          "default": "Customer name"
+        },
+        {
+          "type": "text",
+          "id": "age",
+          "label": "Age"
+        },
+        {
+          "type": "range",
+          "id": "rating",
+          "label": "Stars",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 5
+        },
+        {
+          "type": "select",
+          "id": "badge",
+          "label": "Badge",
+          "options": [
+            {
+              "value": "verified",
+              "label": "Verified purchase"
+            },
+            {
+              "value": "tester",
+              "label": "Product tester"
+            },
+            {
+              "value": "none",
+              "label": "No badge"
+            }
+          ],
+          "default": "verified"
+        },
+        {
+          "type": "textarea",
+          "id": "review",
+          "label": "Review",
+          "default": "Paste a real customer review here."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Lib Real Results",
+      "blocks": [
+        {
+          "type": "review",
+          "settings": {
+            "title": "Objection-breaking headline",
+            "name": "Customer name",
+            "image_alt": "Customer photo",
+            "review": "Paste a real customer review here."
+          }
+        },
+        {
+          "type": "review",
+          "settings": {
+            "title": "Objection-breaking headline",
+            "name": "Customer name",
+            "image_alt": "Customer photo",
+            "review": "Paste a real customer review here."
+          }
+        },
+        {
+          "type": "review",
+          "settings": {
+            "title": "Objection-breaking headline",
+            "name": "Customer name",
+            "image_alt": "Customer photo",
+            "review": "Paste a real customer review here."
+          }
+        },
+        {
+          "type": "review",
+          "settings": {
+            "title": "Objection-breaking headline",
+            "name": "Customer name",
+            "image_alt": "Customer photo",
+            "review": "Paste a real customer review here."
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

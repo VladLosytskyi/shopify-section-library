@@ -1,0 +1,708 @@
+{%- comment -%}
+  Lib 5 Reasons
+  "5 Reasons" card carousel with dots and arrows.
+{%- endcomment -%}
+
+{%- assign sid = 'lib-reasons-' | append: section.id -%}
+
+{%- style -%}
+  #{{ sid }}, #{{ sid }} * { box-sizing: border-box; }
+  #{{ sid }} {
+    background: {{ section.settings.section_bg }};
+    padding: {{ section.settings.pad_mobile }}px 0;
+  }
+
+  #{{ sid }} .how-wrap {
+    max-width: 1260px;
+    margin: 0 auto;
+  }
+
+  /* ---------- Heading ---------- */
+  #{{ sid }} .how-head {
+    text-align: center;
+    padding: 0 16px;
+    margin-bottom: 22px;
+  }
+
+  #{{ sid }} .how-title {
+    font-size: {{ section.settings.headline_size_mobile }}px !important;
+    font-weight: 500 !important;
+    line-height: 1.3 !important;
+    letter-spacing: -0.01em !important;
+    color: {{ section.settings.heading_color }} !important;
+    margin: 0 0 12px !important;
+  }
+
+  #{{ sid }} .how-title__pill {
+    display: block;
+    color: {{ section.settings.accent_color }};
+  }
+
+  #{{ sid }} .how-title__main {
+    display: block;
+  }
+
+  #{{ sid }} .how-sub {
+    font-size: 15px !important;
+    font-weight: 400 !important;
+    line-height: 1.4 !important;
+    color: {{ section.settings.text_color }} !important;
+    margin: 0 auto !important;
+    max-width: 360px;
+  }
+
+  /* ---------- Track ---------- */
+  #{{ sid }} .how-track {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 0 16px;
+    scroll-padding: 0 16px;
+    margin: 0;
+    list-style: none;
+  }
+
+  #{{ sid }} .how-track::-webkit-scrollbar { display: none; }
+
+  #{{ sid }} .how-card {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    background: {{ section.settings.card_bg }};
+    border: 1px solid {{ section.settings.card_border }};
+    border-radius: 6px;
+    overflow: hidden;
+    padding: 10px !important;
+    margin: 0 !important;
+  }
+
+  #{{ sid }} .how-img {
+    display: block;
+    width: 100%;
+    height: {{ section.settings.img_height_mobile }}px;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 2px;
+    margin: 0;
+  }
+
+  #{{ sid }} .how-body {
+    padding: 22px 20px 26px;
+    flex: 1;
+  }
+
+  #{{ sid }} .how-tag {
+    display: inline-block;
+    background: {{ section.settings.accent_color }};
+    color: #ffffff;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    line-height: 1.2 !important;
+    padding: 4px 11px;
+    border-radius: 3px;
+    margin: 0 0 14px !important;
+  }
+
+  #{{ sid }} .how-card-title {
+    font-size: {{ section.settings.card_title_size_mobile }}px !important;
+    font-weight: 500 !important;
+    line-height: 1.25 !important;
+    letter-spacing: -0.01em !important;
+    color: {{ section.settings.heading_color }} !important;
+    margin: 0 0 12px !important;
+  }
+
+  #{{ sid }} .how-text {
+    font-size: 15px !important;
+    font-weight: 400 !important;
+    line-height: 1.4 !important;
+    color: {{ section.settings.text_color }} !important;
+    margin: 0 !important;
+  }
+
+  /* ---------- Dots + arrows ---------- */
+  #{{ sid }} .how-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin: 20px 0 0;
+    padding: 0;
+  }
+
+  #{{ sid }} .how-dot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: {{ section.settings.dot_color }};
+    cursor: pointer;
+    transition: width 0.25s ease, background 0.25s ease;
+  }
+
+  #{{ sid }} .how-dot.is-active {
+    width: 22px;
+    background: {{ section.settings.accent_color }};
+  }
+
+  #{{ sid }} .how-dot:focus-visible,
+  #{{ sid }} .how-arrow:focus-visible {
+    outline: 2px solid {{ section.settings.accent_color }};
+    outline-offset: 2px;
+  }
+
+  #{{ sid }} .how-arrows {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  #{{ sid }} .how-arrow {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 0;
+    background: {{ section.settings.arrow_bg }};
+    color: {{ section.settings.heading_color }};
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  #{{ sid }} .how-arrow svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+  }
+
+  #{{ sid }} .how-arrow[disabled] {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  /* ---------- CTA ---------- */
+  #{{ sid }} .how-cta-wrap {
+    padding: 0 16px;
+    margin-top: 26px;
+    text-align: center;
+  }
+
+  #{{ sid }} .how-cta {
+    display: block;
+    width: 100%;
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 17px 24px;
+    background: {{ section.settings.button_bg }};
+    color: {{ section.settings.button_text_color }};
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+    border-radius: 999px;
+    transition: opacity 0.2s ease;
+  }
+
+  #{{ sid }} .how-cta:hover { opacity: 0.9; }
+
+  #{{ sid }} .how-cta:focus-visible {
+    outline: 2px solid {{ section.settings.button_bg }};
+    outline-offset: 3px;
+  }
+
+  /* ---------- Desktop ---------- */
+  @media (min-width: 769px) {
+    #{{ sid }} {
+      padding: {{ section.settings.pad_desktop }}px 0;
+    }
+
+    #{{ sid }} .how-wrap {
+      padding: 0 48px;
+    }
+
+    #{{ sid }} .how-head {
+      margin-bottom: 40px;
+    }
+
+    #{{ sid }} .how-title {
+      font-size: {{ section.settings.headline_size_desktop }}px !important;
+    }
+
+    /* Part 1 becomes a pill on desktop */
+    #{{ sid }} .how-title__pill {
+      display: inline-block;
+      background: {{ section.settings.accent_color }};
+      color: #ffffff;
+      font-size: 0.93em;
+      padding: 6px 38px;
+      border-radius: 6px;
+      margin-bottom: 14px;
+    }
+
+    #{{ sid }} .how-sub {
+      font-size: 16px !important;
+      max-width: 620px;
+    }
+
+    #{{ sid }} .how-track {
+      padding: 0;
+      scroll-padding: 0;
+    }
+
+    /* 3 per view */
+    #{{ sid }} .how-card {
+      flex: 0 0 calc((100% - 24px) / 3);
+      border: 0;
+      padding: 0 !important;
+    }
+
+    #{{ sid }} .how-img {
+      height: {{ section.settings.img_height_desktop }}px;
+      border-radius: 0;
+    }
+
+    #{{ sid }} .how-body {
+      padding: 26px 21px 30px;
+    }
+
+    #{{ sid }} .how-card-title {
+      font-size: {{ section.settings.card_title_size_desktop }}px !important;
+    }
+
+    #{{ sid }} .how-cta-wrap {
+      margin-top: 30px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #{{ sid }} .how-track { scroll-behavior: auto; }
+    #{{ sid }} .how-dot { transition: none; }
+  }
+{%- endstyle -%}
+
+<section id="{{ sid }}" class="lib-how">
+  <div class="how-wrap">
+
+    <div class="how-head">
+      <h2 class="how-title">
+        {%- if section.settings.headline_pill != blank -%}
+          <span class="how-title__pill">{{ section.settings.headline_pill }}</span>
+        {%- endif -%}
+        <span class="how-title__main">{{ section.settings.headline_main }}</span>
+      </h2>
+      {%- if section.settings.subheadline != blank -%}
+        <p class="how-sub">{{ section.settings.subheadline }}</p>
+      {%- endif -%}
+    </div>
+
+    <ul class="how-track" role="list" aria-label="{{ section.settings.headline_main | escape }}">
+      {%- for block in section.blocks -%}
+        {%- liquid
+          if block.settings.image != blank
+            assign img_src = block.settings.image | image_url: width: 900
+          else
+            assign img_src = block.settings.image_url
+          endif
+        -%}
+        <li class="how-card" {{ block.shopify_attributes }}>
+          {%- if img_src != blank -%}
+            <img
+              class="how-img"
+              src="{{ img_src }}"
+              alt="{{ block.settings.image_alt | escape }}"
+              loading="lazy"
+              width="900"
+              height="545"
+            >
+          {%- endif -%}
+          <div class="how-body">
+            <p class="how-tag">{{ section.settings.tag_prefix }} {{ forloop.index }}</p>
+            <h3 class="how-card-title">{{ block.settings.title }}</h3>
+            <p class="how-text">{{ block.settings.text }}</p>
+          </div>
+        </li>
+      {%- endfor -%}
+    </ul>
+
+    {%- if section.blocks.size > 1 -%}
+      <div class="how-dots" role="group" aria-label="Choose a step">
+        {%- for block in section.blocks -%}
+          <button
+            type="button"
+            class="how-dot{% if forloop.first %} is-active{% endif %}"
+            data-index="{{ forloop.index0 }}"
+            aria-label="Go to {{ section.settings.tag_prefix }} {{ forloop.index }}"
+            {% if forloop.first %}aria-current="true"{% endif %}
+          ></button>
+        {%- endfor -%}
+      </div>
+
+      <div class="how-arrows">
+        <button type="button" class="how-arrow how-arrow--prev" aria-label="Previous step">
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="how-arrow how-arrow--next" aria-label="Next step">
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    {%- endif -%}
+
+    {%- if section.settings.cta_text != blank -%}
+      <div class="how-cta-wrap">
+        <a href="{{ section.settings.cta_link | default: '#bundle' }}" class="how-cta">{{ section.settings.cta_text }}</a>
+      </div>
+    {%- endif -%}
+
+  </div>
+</section>
+
+<script>
+(function () {
+  var root = document.getElementById('{{ sid }}');
+  if (!root) return;
+  var track = root.querySelector('.how-track');
+  var cards = root.querySelectorAll('.how-card');
+  var dots = root.querySelectorAll('.how-dot');
+  var prev = root.querySelector('.how-arrow--prev');
+  var next = root.querySelector('.how-arrow--next');
+  if (!track || !cards.length) return;
+
+  function gap() {
+    var cs = getComputedStyle(track);
+    return parseFloat(cs.columnGap || cs.gap) || 0;
+  }
+
+  function step() {
+    return cards[0].getBoundingClientRect().width + gap();
+  }
+
+  function update() {
+    var max = track.scrollWidth - track.clientWidth - 2;
+    var idx = Math.round(track.scrollLeft / step());
+    /* At the far right, highlight the last dot */
+    if (track.scrollLeft >= max) idx = cards.length - 1;
+    dots.forEach(function (d, i) {
+      var on = i === idx;
+      d.classList.toggle('is-active', on);
+      if (on) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
+    });
+    if (prev) prev.disabled = track.scrollLeft <= 2;
+    if (next) next.disabled = track.scrollLeft >= max;
+  }
+
+  dots.forEach(function (d) {
+    d.addEventListener('click', function () {
+      var i = parseInt(d.getAttribute('data-index'), 10) || 0;
+      track.scrollTo({ left: i * step(), behavior: 'smooth' });
+    });
+  });
+
+  if (prev) prev.addEventListener('click', function () { track.scrollBy({ left: -step(), behavior: 'smooth' }); });
+  if (next) next.addEventListener('click', function () { track.scrollBy({ left: step(), behavior: 'smooth' }); });
+  track.addEventListener('scroll', function () { window.requestAnimationFrame(update); }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Lib 5 Reasons",
+  "tag": "div",
+  "class": "lib-pdp-reasons",
+  "max_blocks": 8,
+  "settings": [
+    {
+      "type": "header",
+      "content": "Heading"
+    },
+    {
+      "type": "text",
+      "id": "headline_pill",
+      "label": "Headline part 1 (pill on desktop, accent text on mobile)",
+      "default": "5 Reasons"
+    },
+    {
+      "type": "text",
+      "id": "headline_main",
+      "label": "Headline part 2",
+      "default": "People Are Switching"
+    },
+    {
+      "type": "text",
+      "id": "subheadline",
+      "label": "Sub-headline",
+      "info": "Optional. Leave empty to hide."
+    },
+    {
+      "type": "text",
+      "id": "tag_prefix",
+      "label": "Card tag word",
+      "default": "Reason",
+      "info": "Cards are numbered automatically: Reason 1, Reason 2..."
+    },
+    {
+      "type": "header",
+      "content": "CTA"
+    },
+    {
+      "type": "text",
+      "id": "cta_text",
+      "label": "Button text",
+      "default": "Try It Risk-Free"
+    },
+    {
+      "type": "url",
+      "id": "cta_link",
+      "label": "Button link"
+    },
+    {
+      "type": "header",
+      "content": "Font sizes"
+    },
+    {
+      "type": "range",
+      "id": "headline_size_mobile",
+      "label": "Headline (mobile)",
+      "min": 18,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "headline_size_desktop",
+      "label": "Headline (desktop)",
+      "min": 20,
+      "max": 40,
+      "step": 1,
+      "unit": "px",
+      "default": 28
+    },
+    {
+      "type": "range",
+      "id": "card_title_size_mobile",
+      "label": "Card title (mobile)",
+      "min": 16,
+      "max": 28,
+      "step": 1,
+      "unit": "px",
+      "default": 22
+    },
+    {
+      "type": "range",
+      "id": "card_title_size_desktop",
+      "label": "Card title (desktop)",
+      "min": 16,
+      "max": 28,
+      "step": 1,
+      "unit": "px",
+      "default": 21
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "img_height_mobile",
+      "label": "Image height (mobile)",
+      "min": 140,
+      "max": 320,
+      "step": 5,
+      "unit": "px",
+      "default": 210
+    },
+    {
+      "type": "range",
+      "id": "img_height_desktop",
+      "label": "Image height (desktop)",
+      "min": 140,
+      "max": 320,
+      "step": 5,
+      "unit": "px",
+      "default": 245
+    },
+    {
+      "type": "range",
+      "id": "pad_mobile",
+      "label": "Top/bottom padding (mobile)",
+      "min": 20,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "pad_desktop",
+      "label": "Top/bottom padding (desktop)",
+      "min": 20,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "section_bg",
+      "label": "Section background",
+      "default": "#edf4f5"
+    },
+    {
+      "type": "color",
+      "id": "heading_color",
+      "label": "Headings",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Body text",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Accent (pill, tags, active dot)",
+      "default": "#607a7c"
+    },
+    {
+      "type": "color",
+      "id": "card_bg",
+      "label": "Card background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "card_border",
+      "label": "Card border (mobile only)",
+      "default": "#c9d3d4"
+    },
+    {
+      "type": "color",
+      "id": "dot_color",
+      "label": "Inactive dots",
+      "default": "#a9b4b5"
+    },
+    {
+      "type": "color",
+      "id": "arrow_bg",
+      "label": "Arrow background",
+      "default": "#d9e3e4"
+    },
+    {
+      "type": "color",
+      "id": "button_bg",
+      "label": "Button background",
+      "default": "#607a7c"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Button text",
+      "default": "#ffffff"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "card",
+      "name": "Card",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image",
+          "info": "Takes priority over the URL below."
+        },
+        {
+          "type": "text",
+          "id": "image_url",
+          "label": "Image URL (fallback)"
+        },
+        {
+          "type": "text",
+          "id": "image_alt",
+          "label": "Image alt text",
+          "default": "Reason image"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "default": "Card title"
+        },
+        {
+          "type": "textarea",
+          "id": "text",
+          "label": "Text",
+          "default": "Card copy goes here."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Lib 5 Reasons",
+      "blocks": [
+        {
+          "type": "card",
+          "settings": {
+            "title": "Reason headline",
+            "text": "Two short sentences that back up this reason.",
+            "image_alt": "Reason image"
+          }
+        },
+        {
+          "type": "card",
+          "settings": {
+            "title": "Reason headline",
+            "text": "Two short sentences that back up this reason.",
+            "image_alt": "Reason image"
+          }
+        },
+        {
+          "type": "card",
+          "settings": {
+            "title": "Reason headline",
+            "text": "Two short sentences that back up this reason.",
+            "image_alt": "Reason image"
+          }
+        },
+        {
+          "type": "card",
+          "settings": {
+            "title": "Reason headline",
+            "text": "Two short sentences that back up this reason.",
+            "image_alt": "Reason image"
+          }
+        },
+        {
+          "type": "card",
+          "settings": {
+            "title": "Reason headline",
+            "text": "Two short sentences that back up this reason.",
+            "image_alt": "Reason image"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

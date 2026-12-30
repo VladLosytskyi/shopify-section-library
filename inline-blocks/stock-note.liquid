@@ -1,0 +1,42 @@
+{%- comment -%}
+  Lib Stock Note: paste into a "Custom liquid" block. Small icon + one line of text.
+{%- endcomment -%}
+{%- assign vsn_text  = 'Made in small batches.' -%}
+{%- assign vsn_color = '#6b6b6b' -%}   {%- comment -%} text colour {%- endcomment -%}
+{%- assign vsn_icon  = '#607a7c' -%}   {%- comment -%} icon colour {%- endcomment -%}
+{%- assign vsn_size  = 13 -%}          {%- comment -%} font size (px) {%- endcomment -%}
+
+<div class="vsn" style="--vsn-color: {{ vsn_color }}; --vsn-icon: {{ vsn_icon }}; --vsn-size: {{ vsn_size }}px;">
+  <svg class="vsn__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M3 7.5 12 12l9-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+  </svg>
+  <p class="vsn__text">{{ vsn_text }}</p>
+</div>
+
+<style>
+  .vsn {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: -4px 0 16px;      
+    padding: 0 6px;
+  }
+  .vsn .vsn__icon {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+    margin-top: 2px;
+    color: var(--vsn-icon);
+  }
+  .vsn .vsn__text {
+    margin: 0;
+    color: var(--vsn-color);
+    font-size: var(--vsn-size);
+    line-height: 1.45;
+    letter-spacing: 0;
+  }
+  @media (max-width: 749px) {
+    .vsn { padding: 0 2px; }
+  }
+</style>

@@ -1,0 +1,674 @@
+{%- comment -%}
+  Lib Mechanism
+  Root cause, then why the usual fix fails, then a quote, then your fix (with optional step cards). One belief shift per beat.
+{%- endcomment -%}
+
+{%- liquid
+  assign sid = 'lib-mech-' | append: section.id
+  assign steps = section.blocks | where: 'type', 'step'
+  if section.settings.a_image != blank
+    assign a_img = section.settings.a_image | image_url: width: 1200
+  else
+    assign a_img = section.settings.a_image_url
+  endif
+  if section.settings.b_image != blank
+    assign b_img = section.settings.b_image | image_url: width: 1200
+  else
+    assign b_img = section.settings.b_image_url
+  endif
+  if section.settings.q_avatar != blank
+    assign q_av = section.settings.q_avatar | image_url: width: 120
+  else
+    assign q_av = section.settings.q_avatar_url
+  endif
+-%}
+
+{%- style -%}
+  #{{ sid }}, #{{ sid }} * { box-sizing: border-box; }
+  #{{ sid }} {
+    background: {{ section.settings.section_bg }};
+    color: {{ section.settings.text_color }};
+    padding: {{ section.settings.pad_mobile }}px 20px;
+  }
+  #{{ sid }} .vm-wrap { max-width: 1080px; margin: 0 auto; }
+
+  #{{ sid }} .vm-pill {
+    display: inline-block;
+    background: {{ section.settings.pill_bg }};
+    color: {{ section.settings.accent }} !important;
+    border: 1px solid {{ section.settings.pill_border }};
+    border-radius: 999px;
+    padding: 9px 18px !important;
+    font-size: 12px !important; font-weight: 600 !important; line-height: 1.2 !important;
+    letter-spacing: 0.16em !important; text-transform: uppercase !important;
+    margin: 0 0 16px !important;
+  }
+  #{{ sid }} .vm-heading {
+    font-size: {{ section.settings.heading_size_mobile }}px !important;
+    font-weight: 500 !important; line-height: 1.18 !important; letter-spacing: -0.015em !important;
+    color: {{ section.settings.heading_color }} !important;
+    margin: 0 0 16px !important;
+  }
+  #{{ sid }} .vm-hl { color: {{ section.settings.accent }}; }
+  #{{ sid }} .vm-body, #{{ sid }} .vm-body p {
+    font-size: {{ section.settings.body_size_mobile }}px !important;
+    line-height: 1.6 !important; color: {{ section.settings.text_color }} !important;
+  }
+  #{{ sid }} .vm-body p { margin: 0 0 14px !important; }
+  #{{ sid }} .vm-body p:last-child { margin-bottom: 0 !important; }
+  #{{ sid }} .vm-body strong { font-weight: 600; color: inherit; }
+  #{{ sid }} .vm-punch {
+    font-size: {{ section.settings.punch_size_mobile }}px !important;
+    font-weight: 600 !important; line-height: 1.35 !important; letter-spacing: -0.01em !important;
+    color: {{ section.settings.heading_color }} !important;
+    border-left: 3px solid {{ section.settings.accent }};
+    padding: 2px 0 2px 16px !important; margin: 22px 0 0 !important;
+  }
+
+  /* beats */
+  #{{ sid }} .vm-beat { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin: 0 0 48px; }
+  #{{ sid }} .vm-visual { margin: 0 -8px; border-radius: 8px; overflow: hidden; line-height: 0; background: #e9eded; }
+  #{{ sid }} .vm-visual img, #{{ sid }} .vm-visual svg { width: 100%; height: auto; display: block; }
+  #{{ sid }} .vm-ph { fill: #c4cdcd; }
+
+  /* quote */
+  #{{ sid }} .vm-quote {
+    max-width: 720px; margin: 0 0 56px;
+    background: {{ section.settings.card_bg }};
+    border-left: 3px solid {{ section.settings.accent }};
+    border-radius: 8px; padding: 18px 18px 16px;
+  }
+  #{{ sid }} .vm-stars { display: flex; gap: 2px; margin: 0 0 8px; }
+  #{{ sid }} .vm-stars svg { width: 16px; height: 16px; display: block; }
+  #{{ sid }} .vm-quote blockquote {
+    font-size: 16px !important; font-style: italic; line-height: 1.55 !important;
+    color: {{ section.settings.text_color }} !important; margin: 0 0 12px !important; padding: 0 !important; border: 0 !important;
+  }
+  #{{ sid }} .vm-who { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+  #{{ sid }} .vm-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; display: block; }
+  #{{ sid }} .vm-name { font-size: 14px !important; font-weight: 700 !important; color: {{ section.settings.heading_color }} !important; margin: 0 !important; }
+  #{{ sid }} .vm-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 13px !important; font-weight: 600 !important; color: {{ section.settings.accent }} !important; margin: 0 !important; }
+  #{{ sid }} .vm-badge svg { width: 14px; height: 14px; display: block; }
+
+  /* fix + steps */
+  #{{ sid }} .vm-fix { max-width: 720px; margin: 0 0 24px; }
+  #{{ sid }} .vm-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  #{{ sid }} .vm-step { margin: 0 !important; padding: 0 !important; background: {{ section.settings.card_bg }}; border-radius: 10px; overflow: hidden; }
+  #{{ sid }} .vm-step-media { position: relative; line-height: 0; background: #e9eded; }
+  #{{ sid }} .vm-step-media img, #{{ sid }} .vm-step-media svg { width: 100%; height: auto; display: block; }
+  #{{ sid }} .vm-overlay {
+    position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 24px);
+    background: rgba(255,255,255,.95); border-radius: 8px; padding: 8px 12px 7px;
+    line-height: 1.25; box-shadow: 0 4px 14px rgba(42,61,62,.14);
+  }
+  #{{ sid }} .vm-overlay-big { display: block; font-size: 14px; font-weight: 700; color: {{ section.settings.heading_color }}; }
+  #{{ sid }} .vm-overlay-note { display: block; font-size: 11px; color: {{ section.settings.muted_color }}; margin-top: 2px; }
+  #{{ sid }} .vm-step-copy { padding: 16px 18px 18px; }
+  #{{ sid }} .vm-step-title { font-size: 18px !important; font-weight: 400 !important; line-height: 1.3 !important; color: {{ section.settings.heading_color }} !important; margin: 0 0 6px !important; }
+  #{{ sid }} .vm-step-title strong { font-weight: 700; color: {{ section.settings.accent }}; }
+  #{{ sid }} .vm-step-text { font-size: 15px !important; line-height: 1.55 !important; color: {{ section.settings.text_color }} !important; margin: 0 !important; }
+
+  /* close */
+  #{{ sid }} .vm-close { margin-top: 32px; }
+  #{{ sid }} .vm-cta {
+    display: block; width: 100%; max-width: 560px; margin: 0;
+    padding: 18px 24px; background: {{ section.settings.button_bg }}; color: {{ section.settings.button_text_color }};
+    font-size: 16px; font-weight: 600; line-height: 1.3; text-align: center; text-decoration: none;
+    border-radius: 999px; box-shadow: 0 6px 18px rgba(42,61,62,.22); transition: opacity .2s ease;
+  }
+  #{{ sid }} .vm-cta:hover { opacity: .92; }
+  #{{ sid }} .vm-cta:focus-visible { outline: 2px solid {{ section.settings.button_bg }}; outline-offset: 3px; }
+  #{{ sid }} .vm-stock { display: flex; align-items: center; gap: 8px; font-size: 14px !important; font-weight: 600 !important; color: {{ section.settings.heading_color }} !important; margin: 14px 0 0 !important; }
+  #{{ sid }} .vm-dot { width: 9px; height: 9px; border-radius: 50%; background: #6cbf5a; box-shadow: 0 0 0 4px rgba(108,191,90,.25); }
+  #{{ sid }} .vm-source { font-size: 12px !important; line-height: 1.5 !important; color: {{ section.settings.muted_color }} !important; margin: 14px 0 0 !important; max-width: 720px; }
+
+  @media (min-width: 769px) {
+    #{{ sid }} { padding: {{ section.settings.pad_desktop }}px 40px; }
+    #{{ sid }} .vm-heading { font-size: {{ section.settings.heading_size_desktop }}px !important; }
+    #{{ sid }} .vm-body, #{{ sid }} .vm-body p { font-size: {{ section.settings.body_size_desktop }}px !important; }
+    #{{ sid }} .vm-punch { font-size: {{ section.settings.punch_size_desktop }}px !important; }
+    #{{ sid }} .vm-beat { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 64px; align-items: center; margin-bottom: 72px; }
+    #{{ sid }} .vm-beat--b .vm-visual { order: 2; }
+    #{{ sid }} .vm-visual { margin: 0; }
+    #{{ sid }} .vm-steps { grid-template-columns: repeat({{ steps.size | at_least: 1 }}, minmax(0, 1fr)); gap: 24px; }
+    #{{ sid }} .vm-quote { padding: 22px 24px 20px; margin-bottom: 72px; }
+  }
+{%- endstyle -%}
+
+{%- capture star_row -%}
+  <div class="vm-stars" role="img" aria-label="Rated 5 out of 5">
+    {%- for i in (1..5) -%}<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path fill="{{ section.settings.star_color }}" d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z"/></svg>{%- endfor -%}
+  </div>
+{%- endcapture -%}
+{%- capture badge_icon -%}<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="10" fill="{{ section.settings.accent }}"/><path d="M5.8 10.3l2.8 2.8 5.6-5.8" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{%- endcapture -%}
+
+<section id="{{ sid }}" class="lib-mech" aria-label="{{ section.settings.a_heading_plain | escape }}">
+  {%- if section.settings.anchor_id != blank -%}<span id="{{ section.settings.anchor_id | handleize }}" style="display:block;position:relative;top:-80px;"></span>{%- endif -%}
+  <div class="vm-wrap">
+
+    {%- comment -%} 1. ROOT CAUSE {%- endcomment -%}
+    <div class="vm-beat vm-beat--a">
+      {%- if a_img != blank or request.design_mode -%}
+        <div class="vm-visual">
+          {%- if a_img != blank -%}<img src="{{ a_img }}" alt="{{ section.settings.a_image_alt | escape }}" loading="lazy" width="1200" height="900">{%- else -%}{{ 'image' | placeholder_svg_tag: 'vm-ph' }}{%- endif -%}
+        </div>
+      {%- endif -%}
+      <div class="vm-copy">
+        {%- if section.settings.a_eyebrow != blank -%}<p class="vm-pill">{{ section.settings.a_eyebrow }}</p>{%- endif -%}
+        <h2 class="vm-heading">{{ section.settings.a_heading_plain }}{% if section.settings.a_heading_hl != blank %} <span class="vm-hl">{{ section.settings.a_heading_hl }}</span>{% endif %}</h2>
+        <div class="vm-body">{{ section.settings.a_body }}</div>
+        {%- if section.settings.a_punch != blank -%}<p class="vm-punch">{{ section.settings.a_punch }}</p>{%- endif -%}
+      </div>
+    </div>
+
+    {%- comment -%} 2. WHY CREAMS CAN'T FIX IT {%- endcomment -%}
+    <div class="vm-beat vm-beat--b">
+      {%- if b_img != blank or request.design_mode -%}
+        <div class="vm-visual">
+          {%- if b_img != blank -%}<img src="{{ b_img }}" alt="{{ section.settings.b_image_alt | escape }}" loading="lazy" width="1200" height="900">{%- else -%}{{ 'image' | placeholder_svg_tag: 'vm-ph' }}{%- endif -%}
+        </div>
+      {%- endif -%}
+      <div class="vm-copy">
+        {%- if section.settings.b_eyebrow != blank -%}<p class="vm-pill">{{ section.settings.b_eyebrow }}</p>{%- endif -%}
+        <h2 class="vm-heading">{{ section.settings.b_heading_plain }}{% if section.settings.b_heading_hl != blank %} <span class="vm-hl">{{ section.settings.b_heading_hl }}</span>{% endif %}</h2>
+        <div class="vm-body">{{ section.settings.b_body }}</div>
+      </div>
+    </div>
+
+    {%- if section.settings.q_text != blank -%}
+      <figure class="vm-quote">
+        {{ star_row }}
+        <blockquote>“{{ section.settings.q_text }}”</blockquote>
+        <figcaption class="vm-who">
+          {%- if q_av != blank -%}<img class="vm-avatar" src="{{ q_av }}" alt="" loading="lazy" width="64" height="64">{%- endif -%}
+          <p class="vm-name">{{ section.settings.q_name }}{% if section.settings.q_age != blank %} | {{ section.settings.q_age }}{% endif %}</p>
+          {%- if section.settings.q_badge != blank -%}<p class="vm-badge">{{ badge_icon }}{{ section.settings.q_badge }}</p>{%- endif -%}
+        </figcaption>
+      </figure>
+    {%- endif -%}
+
+    {%- comment -%} 3. THE FIX {%- endcomment -%}
+    <div class="vm-fix">
+      {%- if section.settings.c_eyebrow != blank -%}<p class="vm-pill">{{ section.settings.c_eyebrow }}</p>{%- endif -%}
+      <h2 class="vm-heading">{{ section.settings.c_heading_plain }}{% if section.settings.c_heading_hl != blank %} <span class="vm-hl">{{ section.settings.c_heading_hl }}</span>{% endif %}</h2>
+      <div class="vm-body">{{ section.settings.c_body }}</div>
+    </div>
+
+    {%- if steps.size > 0 -%}
+      <ol class="vm-steps" role="list">
+        {%- for block in steps -%}
+          {%- liquid
+            if block.settings.image != blank
+              assign s_img = block.settings.image | image_url: width: 1200
+            else
+              assign s_img = block.settings.image_url
+            endif
+          -%}
+          <li class="vm-step" {{ block.shopify_attributes }}>
+            {%- if s_img != blank or request.design_mode -%}
+              <div class="vm-step-media">
+                {%- if s_img != blank -%}<img src="{{ s_img }}" alt="{{ block.settings.image_alt | escape }}" loading="lazy" width="1200" height="850">{%- else -%}{{ 'image' | placeholder_svg_tag: 'vm-ph' }}{%- endif -%}
+                {%- if block.settings.badge_text != blank -%}
+                  <div class="vm-overlay">
+                    <span class="vm-overlay-big">{{ block.settings.badge_text }}</span>
+                    {%- if block.settings.badge_note != blank -%}<span class="vm-overlay-note">{{ block.settings.badge_note }}</span>{%- endif -%}
+                  </div>
+                {%- endif -%}
+              </div>
+            {%- endif -%}
+            <div class="vm-step-copy">
+              <p class="vm-step-title"><strong>{{ block.settings.step_label }}</strong> {{ block.settings.title }}</p>
+              <p class="vm-step-text">{{ block.settings.text }}</p>
+            </div>
+          </li>
+        {%- endfor -%}
+      </ol>
+    {%- endif -%}
+
+    <div class="vm-close">
+      {%- if section.settings.cta_text != blank -%}<a href="{{ section.settings.cta_link | default: '#bundle' }}" class="vm-cta">{{ section.settings.cta_text }}</a>{%- endif -%}
+      {%- if section.settings.stock_text != blank -%}<p class="vm-stock"><span class="vm-dot" aria-hidden="true"></span>{{ section.settings.stock_text }}</p>{%- endif -%}
+      {%- if section.settings.source_line != blank -%}<p class="vm-source">{{ section.settings.source_line }}</p>{%- endif -%}
+    </div>
+
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Lib Mechanism",
+  "tag": "div",
+  "class": "lib-pdp-mechanism",
+  "max_blocks": 3,
+  "settings": [
+    {
+      "type": "text",
+      "id": "anchor_id",
+      "label": "Anchor ID",
+      "default": "mechanism"
+    },
+    {
+      "type": "header",
+      "content": "1 · Root cause"
+    },
+    {
+      "type": "image_picker",
+      "id": "a_image",
+      "label": "Photo",
+      "info": "A real photo showing the problem up close. 4:3."
+    },
+    {
+      "type": "text",
+      "id": "a_image_url",
+      "label": "Photo URL (fallback)"
+    },
+    {
+      "type": "text",
+      "id": "a_image_alt",
+      "label": "Alt text",
+      "default": "The problem, shown close up"
+    },
+    {
+      "type": "text",
+      "id": "a_eyebrow",
+      "label": "Eyebrow",
+      "default": "The root cause"
+    },
+    {
+      "type": "text",
+      "id": "a_heading_plain",
+      "label": "Headline (start)",
+      "default": "The real reason"
+    },
+    {
+      "type": "text",
+      "id": "a_heading_hl",
+      "label": "Headline (colored part)",
+      "default": "this keeps happening."
+    },
+    {
+      "type": "richtext",
+      "id": "a_body",
+      "label": "Text",
+      "default": "<p>Explain the root cause in two short lines, using the <strong>symptoms your customer already notices.</strong></p>"
+    },
+    {
+      "type": "textarea",
+      "id": "a_punch",
+      "label": "Punch line",
+      "default": "One line that reframes the problem."
+    },
+    {
+      "type": "header",
+      "content": "2 · Why creams can't fix it"
+    },
+    {
+      "type": "image_picker",
+      "id": "b_image",
+      "label": "Visual",
+      "info": "Show why the usual fix falls short. 4:3."
+    },
+    {
+      "type": "text",
+      "id": "b_image_url",
+      "label": "Visual URL (fallback)"
+    },
+    {
+      "type": "text",
+      "id": "b_image_alt",
+      "label": "Alt text",
+      "default": "Why the usual fix falls short"
+    },
+    {
+      "type": "text",
+      "id": "b_eyebrow",
+      "label": "Eyebrow",
+      "default": "Why the usual fix doesn't work"
+    },
+    {
+      "type": "text",
+      "id": "b_heading_plain",
+      "label": "Headline (start)",
+      "default": "Most products only do half the job."
+    },
+    {
+      "type": "text",
+      "id": "b_heading_hl",
+      "label": "Headline (colored part)",
+      "default": "Here's what they miss."
+    },
+    {
+      "type": "richtext",
+      "id": "b_body",
+      "label": "Text",
+      "default": "<p>Explain why what they already tried could not fix the root cause.</p>"
+    },
+    {
+      "type": "header",
+      "content": "Quote (text only)"
+    },
+    {
+      "type": "textarea",
+      "id": "q_text",
+      "label": "Review",
+      "default": "Paste a real customer review here."
+    },
+    {
+      "type": "text",
+      "id": "q_name",
+      "label": "Name",
+      "default": "Customer name"
+    },
+    {
+      "type": "text",
+      "id": "q_age",
+      "label": "Age"
+    },
+    {
+      "type": "text",
+      "id": "q_badge",
+      "label": "Badge",
+      "default": "Verified purchase"
+    },
+    {
+      "type": "image_picker",
+      "id": "q_avatar",
+      "label": "Avatar (optional)"
+    },
+    {
+      "type": "text",
+      "id": "q_avatar_url",
+      "label": "Avatar URL (fallback)"
+    },
+    {
+      "type": "header",
+      "content": "3 · The fix"
+    },
+    {
+      "type": "text",
+      "id": "c_eyebrow",
+      "label": "Eyebrow",
+      "default": "The fix"
+    },
+    {
+      "type": "text",
+      "id": "c_heading_plain",
+      "label": "Headline (start)",
+      "default": "Fix the cause first."
+    },
+    {
+      "type": "text",
+      "id": "c_heading_hl",
+      "label": "Headline (colored part)",
+      "default": "Then the rest follows."
+    },
+    {
+      "type": "richtext",
+      "id": "c_body",
+      "label": "Text",
+      "default": "<p>Explain how your product addresses the root cause, with <strong>one proof point.</strong></p>"
+    },
+    {
+      "type": "header",
+      "content": "Close"
+    },
+    {
+      "type": "text",
+      "id": "cta_text",
+      "label": "Button text",
+      "default": "Try It Risk-Free"
+    },
+    {
+      "type": "url",
+      "id": "cta_link",
+      "label": "Button link"
+    },
+    {
+      "type": "text",
+      "id": "stock_text",
+      "label": "Stock line",
+      "default": "In stock"
+    },
+    {
+      "type": "textarea",
+      "id": "source_line",
+      "label": "Sources"
+    },
+    {
+      "type": "header",
+      "content": "Font sizes"
+    },
+    {
+      "type": "range",
+      "id": "heading_size_mobile",
+      "label": "Headlines (mobile)",
+      "min": 22,
+      "max": 42,
+      "step": 1,
+      "unit": "px",
+      "default": 30
+    },
+    {
+      "type": "range",
+      "id": "heading_size_desktop",
+      "label": "Headlines (desktop)",
+      "min": 28,
+      "max": 56,
+      "step": 1,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "body_size_mobile",
+      "label": "Body (mobile)",
+      "min": 14,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 17
+    },
+    {
+      "type": "range",
+      "id": "body_size_desktop",
+      "label": "Body (desktop)",
+      "min": 14,
+      "max": 22,
+      "step": 1,
+      "unit": "px",
+      "default": 18
+    },
+    {
+      "type": "range",
+      "id": "punch_size_mobile",
+      "label": "Punch line (mobile)",
+      "min": 16,
+      "max": 28,
+      "step": 1,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "punch_size_desktop",
+      "label": "Punch line (desktop)",
+      "min": 18,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "default": 23
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "section_bg",
+      "label": "Section background",
+      "default": "#f7f8f8"
+    },
+    {
+      "type": "color",
+      "id": "card_bg",
+      "label": "Card background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "heading_color",
+      "label": "Headlines",
+      "default": "#1a1a1a"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Body text",
+      "default": "#2b2b2b"
+    },
+    {
+      "type": "color",
+      "id": "accent",
+      "label": "Accent",
+      "default": "#46615f"
+    },
+    {
+      "type": "color",
+      "id": "pill_bg",
+      "label": "Eyebrow pill background",
+      "default": "#e9efef"
+    },
+    {
+      "type": "color",
+      "id": "pill_border",
+      "label": "Eyebrow pill border",
+      "default": "#d6e0e0"
+    },
+    {
+      "type": "color",
+      "id": "muted_color",
+      "label": "Small print",
+      "default": "#6b7677"
+    },
+    {
+      "type": "color",
+      "id": "star_color",
+      "label": "Stars",
+      "default": "#ffc032"
+    },
+    {
+      "type": "color",
+      "id": "button_bg",
+      "label": "Button background",
+      "default": "#2a3d3e"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Button text",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "Spacing"
+    },
+    {
+      "type": "range",
+      "id": "pad_mobile",
+      "label": "Top/bottom padding (mobile)",
+      "min": 20,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "pad_desktop",
+      "label": "Top/bottom padding (desktop)",
+      "min": 20,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 72
+    }
+  ],
+  "blocks": [
+    {
+      "type": "step",
+      "name": "Step",
+      "settings": [
+        {
+          "type": "text",
+          "id": "step_label",
+          "label": "Step label",
+          "default": "Step 1:"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "default": "Step title"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image",
+          "info": "16:10. Use a version with no text baked in; the badge sits on top."
+        },
+        {
+          "type": "text",
+          "id": "image_url",
+          "label": "Image URL (fallback)"
+        },
+        {
+          "type": "text",
+          "id": "image_alt",
+          "label": "Alt text",
+          "default": "Step illustration"
+        },
+        {
+          "type": "text",
+          "id": "badge_text",
+          "label": "Badge on image (optional)"
+        },
+        {
+          "type": "text",
+          "id": "badge_note",
+          "label": "Badge small print (optional)"
+        },
+        {
+          "type": "textarea",
+          "id": "text",
+          "label": "One line"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Lib Mechanism",
+      "blocks": [
+        {
+          "type": "step",
+          "settings": {
+            "step_label": "Step 1:",
+            "title": "Step title",
+            "image_alt": "Step illustration",
+            "text": "One line on what happens in this step."
+          }
+        },
+        {
+          "type": "step",
+          "settings": {
+            "step_label": "Step 2:",
+            "title": "Step title",
+            "image_alt": "Step illustration",
+            "text": "One line on what happens in this step."
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,185 @@
+{%- comment -%}
+  Lib Sticky Add To Cart: paste into a "Custom liquid" block on the product page, last.
+  Works with bundle-selector.liquid:
+  - tier 1 selected: scrolls up to the bundle selector (a chance to upgrade)
+  - tier 2 or 3 selected: adds to cart
+{%- endcomment -%}
+
+{%- liquid
+  # ============ EDIT HERE ============
+  assign vs_title = product.title
+  assign vs_button = 'ADD TO CART'
+  assign vs_btn_bg = '#607a7c'
+  assign vs_btn_text = '#ffffff'
+
+  # Where to scroll when tier 1 is selected
+  assign vs_bundle_target = '#bundle'
+  # Position of the tier that scrolls in the bundle (1 = first option)
+  assign vs_scroll_option = 1
+  # ============ END EDIT ============
+
+  assign vs_img = product.featured_image
+-%}
+
+<style>
+  .vsa{
+    position:fixed;left:0;right:0;bottom:0;z-index:60;
+    background:#ffffff;
+    box-shadow:0 -4px 16px rgba(0,0,0,.08);
+    border-top:1px solid #eeeeee;
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    transform:translateY(110%);
+    transition:transform .3s ease;
+    font-family:'Inter Tight', var(--font-body-family, sans-serif);
+  }
+  .vsa.is-visible{transform:translateY(0);}
+  .vsa__inner{
+    max-width:1200px;margin:0 auto;
+    display:flex;align-items:center;gap:14px;
+  }
+  .vsa__img{
+    width:42px;height:42px;flex-shrink:0;
+    object-fit:contain;border-radius:6px;background:#f2f2f2;
+    display:block;margin:0;
+  }
+  .vsa__title{
+    flex:1 1 auto;min-width:0;margin:0 !important;
+    font-size:16px !important;font-weight:400 !important;line-height:1.25 !important;
+    letter-spacing:0 !important;text-transform:none !important;color:#111 !important;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .vsa__btn{
+    flex:0 0 auto;border:0;cursor:pointer;
+    background:{{ vs_btn_bg }};color:{{ vs_btn_text }};
+    font-family:inherit;font-size:16px;font-weight:600;letter-spacing:.02em;
+    line-height:1;padding:14px 12px;border-radius:7px;
+    transition:filter .15s ease;
+  }
+  .vsa__btn:hover{filter:brightness(1.08);}
+  .vsa__btn:focus-visible{outline:2px solid {{ vs_btn_bg }};outline-offset:3px;}
+  .vsa__btn[disabled]{opacity:.75;cursor:wait;}
+
+  @media (min-width:750px){
+    .vsa{padding-left:32px;padding-right:32px;}
+    .vsa__img{width:48px;height:48px;}
+    .vsa__title{font-size:17px !important;}
+    .vsa__btn{padding:15px 36px;font-size:16px;}
+  }
+  @media (prefers-reduced-motion:reduce){ .vsa{transition:none;} }
+</style>
+
+<div class="vsa" id="vsa-{{ section.id }}" aria-hidden="true" inert>
+  <div class="vsa__inner">
+    {%- if vs_img -%}
+      <img class="vsa__img" src="{{ vs_img | image_url: width: 120 }}" alt="" width="48" height="48" loading="lazy">
+    {%- endif -%}
+    <p class="vsa__title">{{ vs_title }}</p>
+    <button type="button" class="vsa__btn" data-vsa-btn>{{ vs_button }}</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var bar = document.getElementById('vsa-{{ section.id }}');
+  if (!bar) return;
+
+  /* Move the bar to <body> so no parent container can break position:fixed */
+  document.body.appendChild(bar);
+
+  var BUNDLE_SEL = {{ vs_bundle_target | json }};
+  var SCROLL_INDEX = {{ vs_scroll_option | minus: 1 }}; /* 0-based */
+
+  var section = document.getElementById('shopify-section-{{ section.id }}');
+  var btn = bar.querySelector('[data-vsa-btn]');
+  var shown = false, ticking = false;
+
+  function setVisible(on){
+    if (on === shown) return;
+    shown = on;
+    bar.classList.toggle('is-visible', on);
+    bar.setAttribute('aria-hidden', on ? 'false' : 'true');
+    if (on) bar.removeAttribute('inert'); else bar.setAttribute('inert', '');
+    /* Keep page content (footer etc.) from hiding behind the bar */
+    document.body.style.paddingBottom = on ? bar.offsetHeight + 'px' : '';
+  }
+
+  function update(){
+    ticking = false;
+    if (!section) return;
+    /* Show once the bottom of the screen has passed the end of Product information */
+    var bottom = section.getBoundingClientRect().bottom;
+    setVisible(bottom <= window.innerHeight);
+  }
+
+  function onScroll(){
+    if (!ticking){ ticking = true; window.requestAnimationFrame(update); }
+  }
+
+  /* ---- Which bundle option is selected? Returns 0-based index, or -1 if unknown ---- */
+  function selectedBundleIndex(root){
+    /* A) Radio inputs (most bundle blocks) — only the first radio group, so gift pickers etc. don't interfere */
+    var radios = root.querySelectorAll('input[type="radio"]');
+    if (radios.length){
+      var groupName = radios[0].name;
+      var group = Array.prototype.filter.call(radios, function(r){ return r.name === groupName; });
+      for (var i = 0; i < group.length; i++){ if (group[i].checked) return i; }
+    }
+
+    /* B) Clickable cards using ARIA or a "selected" class */
+    var opts = root.querySelectorAll('[role="radio"], [data-vb-option], [data-option], [data-bundle-option]');
+    if (opts.length){
+      for (var j = 0; j < opts.length; j++){
+        var o = opts[j];
+        if (o.getAttribute('aria-checked') === 'true' ||
+            o.getAttribute('aria-selected') === 'true' ||
+            o.matches('.is-selected, .is-active, .selected, .active')) return j;
+      }
+    }
+    return -1;
+  }
+
+  /* ---- Smooth scroll to the bundle block, clearing a sticky header ---- */
+  function scrollToBundle(target){
+    var header = document.querySelector('.shopify-section-header-sticky, sticky-header, .section-header, header');
+    var offset = 0;
+    if (header){
+      var pos = getComputedStyle(header).position;
+      if (pos === 'sticky' || pos === 'fixed') offset = header.offsetHeight;
+    }
+    var y = target.getBoundingClientRect().top + window.pageYOffset - offset - 16;
+    var smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: Math.max(0, y), behavior: smooth ? 'smooth' : 'auto' });
+  }
+
+  btn.addEventListener('click', function(){
+    var bundleRoot = document.querySelector(BUNDLE_SEL);
+
+    /* Tier 1 selected -> send them up to the bundle block */
+    if (bundleRoot && selectedBundleIndex(bundleRoot) === SCROLL_INDEX){
+      scrollToBundle(bundleRoot);
+      return;
+    }
+
+    /* Tier 2 or 3 -> your bundle block's Add To Cart (selected bundle + gifts + drawer) */
+    var bundleBtn = document.querySelector('[data-vb-atc]');
+    if (bundleBtn){ bundleBtn.click(); return; }
+
+    /* Fallback: the theme's own product form */
+    var form = section && section.querySelector('form[action*="/cart/add"]');
+    if (form && typeof form.requestSubmit === 'function'){ form.requestSubmit(); return; }
+
+    /* Last resort: add 1 and go to the cart page */
+    btn.disabled = true;
+    fetch('/cart/add.js', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ items: [{ id: {{ product.selected_or_first_available_variant.id }}, quantity: 1 }] })
+    }).then(function(){ window.location.href = '/cart'; })
+      .catch(function(){ btn.disabled = false; });
+  });
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  update();
+})();
+</script>

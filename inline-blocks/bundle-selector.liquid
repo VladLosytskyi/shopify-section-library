@@ -1,0 +1,525 @@
+<style>
+  /* Hide the theme's own buy button. If yours still shows, hide the theme's Buy buttons block in the editor. */
+  #ProductInfo-{{ section.id }} product-form .product-form__buttons,
+  #ProductInfo-{{ section.id }} product-form .product-form__submit{display:none !important;}
+
+  .vb{
+    --vb-ink:#111111; --vb-muted:#8a8a8a; --vb-line:#d4d4d4;
+    --vb-red:#e3261b; --vb-red-dark:#a3170f;
+    --vb-tag:#3b4f50; --vb-atc:#4a5f60; --vb-check:#5f7a7c; --vb-green:#2e9d5b;
+    --vb-gift-off:#ececec; --vb-accent-bg:#edf4f5;
+    font-family:'Inter Tight',sans-serif; color:var(--vb-ink); margin:14px 0 18px;
+  }
+  .vb *{box-sizing:border-box;}
+
+  .vb-divider{display:flex;align-items:center;gap:12px;margin:0 0 6px;font-size:15px;font-weight:600;}
+  .vb-divider::before,.vb-divider::after{content:"";flex:1;height:1px;background:#9a9a9a;}
+
+  .vb-tiles{display:flex;flex-direction:column;gap:18px;padding-top:12px;}
+  .vb-tile{position:relative;border:1.5px solid var(--vb-line);border-radius:10px;background:#fff;cursor:pointer;
+    transition:border-color .15s ease, box-shadow .15s ease;outline:none;}
+  .vb-tile:focus-visible{box-shadow:0 0 0 3px rgba(17,17,17,.2);}
+  .vb-tile.is-selected{border:2px solid var(--vb-ink);}
+  .vb-tile__main{display:flex;align-items:center;gap:12px;padding:14px;}
+  .vb-tile.is-selected .vb-tile__main{padding:13.5px;}
+  .vb-tile__img{width:64px;height:64px;object-fit:contain;flex-shrink:0;}
+  .vb-tile__info{flex:1;min-width:0;}
+  .vb-tile__title{font-size:17px;font-weight:700;line-height:1.2;}
+  .vb-tile__unit{font-size:14.5px;font-weight:500;color:var(--vb-red);margin-top:3px;line-height:1.25;}
+  .vb-tile__meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:6px;}
+  .vb-tile__day{display:inline-block;padding:3px 8px;border-radius:999px;background:var(--vb-accent-bg);
+    color:var(--vb-check);font-size:12.5px;font-weight:700;line-height:1.1;}
+  .vb-tile__per{font-size:12.5px;font-weight:500;color:#555;line-height:1.1;white-space:nowrap;}
+  .vb-tile__prices{text-align:right;flex-shrink:0;}
+  .vb-tile__price{font-size:17px;font-weight:700;line-height:1.2;}
+  .vb-tile__cmp-lbl{display:block;font-size:11px;font-weight:500;color:var(--vb-muted);margin-top:4px;line-height:1.1;}
+  .vb-tile__cmp{display:block;font-size:14px;color:var(--vb-muted);margin-top:1px;}
+
+  .vb-inc{display:none;align-items:flex-start;gap:9px;margin:0 14px;padding:10px 0 12px;border-top:1px solid #e3e3e3;}
+  .vb-tile.is-selected .vb-inc{display:flex;animation:vbIncIn .2s ease;}
+  @keyframes vbIncIn{from{opacity:0;transform:translateY(-3px);}to{opacity:1;transform:none;}}
+  @media (prefers-reduced-motion:reduce){.vb-tile.is-selected .vb-inc{animation:none;}}
+  .vb-inc__check{width:18px;height:18px;flex-shrink:0;margin-top:1px;}
+  .vb-inc__name{font-size:14px;font-weight:700;line-height:1.3;}
+  .vb-inc__val{font-weight:500;color:#555;}
+  .vb-inc__sub{font-size:12.5px;color:#666;line-height:1.3;margin-top:2px;}
+
+  .vb-tag{position:absolute;top:-11px;left:12px;background:var(--vb-tag);color:#fff;font-size:11.5px;font-weight:700;
+    letter-spacing:.02em;padding:4px 10px;border-radius:999px;line-height:1;white-space:nowrap;z-index:2;}
+  .vb-ribbon{position:absolute;top:-11px;right:10px;background:var(--vb-red);color:#fff;font-size:11.5px;font-weight:800;
+    letter-spacing:.02em;padding:4px 9px;border-radius:4px 4px 0 4px;line-height:1;white-space:nowrap;z-index:2;}
+  .vb-ribbon::after{content:"";position:absolute;right:0;bottom:-6px;border-top:6px solid var(--vb-red-dark);border-left:6px solid transparent;}
+
+  .vb-gift{display:flex;align-items:center;gap:9px;padding:8px 12px;background:var(--vb-gift-off);font-size:13.5px;font-weight:600;
+    border-top:1px solid rgba(0,0,0,.06);line-height:1.3;}
+  .vb-gift:last-child{border-radius:0 0 8px 8px;}
+  .vb-tile.is-selected .vb-gift{background:var(--vb-ink);color:#fff;border-top-color:rgba(255,255,255,.14);}
+  .vb-gift__thumb{width:30px;height:30px;border-radius:5px;background:#fff;object-fit:contain;flex-shrink:0;padding:2px;}
+  .vb-gift__val{font-weight:500;opacity:.85;}
+  .vb-gift__sub{display:block;font-size:12px;font-weight:500;opacity:.75;margin-top:1px;}
+
+  .vb-track{position:relative;border:1.5px solid var(--vb-ink);border-radius:10px;padding:22px 10px 12px;margin:24px 0 16px;}
+  .vb-track__label{position:absolute;top:-12px;left:12px;background:#fbf8ec;border:1.5px solid var(--vb-ink);border-radius:8px;
+    padding:4px 12px;font-size:12.5px;font-weight:700;letter-spacing:.1em;line-height:1;}
+  .vb-track__row{display:flex;align-items:flex-start;justify-content:space-between;gap:4px;}
+  .vb-slot{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;}
+  .vb-slot__media{position:relative;width:52px;height:52px;display:flex;align-items:center;justify-content:center;}
+  .vb-slot__media img{width:52px;height:52px;object-fit:contain;transition:filter .2s ease,opacity .2s ease;}
+  .vb-slot__media svg.vb-truck{width:46px;height:46px;transition:filter .2s ease,opacity .2s ease;}
+  .vb-slot__lock{position:absolute;inset:0;display:none;align-items:center;justify-content:center;}
+  .vb-slot__lock svg{width:20px;height:20px;fill:var(--vb-tag);}
+  .vb-slot__val{font-size:12px;color:var(--vb-muted);text-decoration:line-through;margin-top:6px;}
+  .vb-slot__name{font-size:12px;font-weight:700;color:var(--vb-red);line-height:1.25;margin-top:1px;}
+  .vb-slot__locked-txt{display:none;font-size:12px;font-weight:600;color:#555;line-height:1.25;margin-top:6px;}
+  .vb-slot.is-locked .vb-slot__media img,.vb-slot.is-locked .vb-slot__media svg.vb-truck{filter:blur(3px) grayscale(1);opacity:.35;}
+  .vb-slot.is-locked .vb-slot__lock{display:flex;}
+  .vb-slot.is-locked .vb-slot__val,.vb-slot.is-locked .vb-slot__name{display:none;}
+  .vb-slot.is-locked .vb-slot__locked-txt{display:block;}
+  .vb-plus{width:18px;height:18px;border:1px solid #bdbdbd;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:12px;color:#8a8a8a;margin-top:17px;flex-shrink:0;line-height:1;background:#fff;}
+
+  .vb-track__sep{position:relative;height:1px;background:#e2e2e2;margin:14px 6px 12px;}
+  .vb-track__sep .vb-plus{position:absolute;left:50%;top:50%;margin:0;transform:translate(-50%,-50%);}
+  .vb-track__extra{display:flex;align-items:center;justify-content:center;gap:10px;}
+  .vb-track__extra-media{width:42px;height:42px;flex-shrink:0;display:flex;}
+  .vb-track__extra-media svg,.vb-track__extra-media img{width:100%;height:100%;object-fit:contain;display:block;}
+  .vb-track__extra-txt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;}
+  .vb-track__extra-name{font-size:12.5px;font-weight:700;color:var(--vb-red);line-height:1.25;}
+  .vb-track__extra-val{font-size:12px;color:var(--vb-muted);text-decoration:line-through;}
+  .vb-track__extra-note{font-size:12px;color:#555;line-height:1.25;margin-top:1px;}
+
+  .vb-atc{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;min-height:58px;padding:10px 18px;border:0;
+    border-radius:8px;background:var(--vb-atc);color:#fff;cursor:pointer;font-family:inherit;font-size:18px;font-weight:700;
+    letter-spacing:.03em;text-transform:uppercase;transition:filter .15s ease;}
+  .vb-atc:hover{filter:brightness(1.08);}
+  .vb-atc:focus-visible{outline:3px solid rgba(17,17,17,.35);outline-offset:2px;}
+  .vb-atc[disabled]{opacity:.7;cursor:wait;}
+  .vb-atc__pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.3);font-size:15px;text-transform:none;letter-spacing:0;}
+  .vb-atc__pill s{opacity:.7;font-weight:500;}
+  .vb-atc__arrow{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;}
+  .vb-error{display:none;color:#c0271b;font-size:13.5px;margin-top:8px;text-align:center;}
+
+  .vb-guarantee{display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;margin:16px 0 12px;}
+  .vb-guarantee svg{width:20px;height:20px;}
+  .vb-pay{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;}
+  .vb-pay svg{width:46px;height:30px;}
+
+  /* Stock row */
+  .vb-stock{display:flex;justify-content:space-between;align-items:center;font-size:14.5px;margin:0 0 12px;}
+  .vb-stock__in{display:flex;align-items:center;gap:8px;font-weight:600;}
+  .vb-stock__dot{width:9px;height:9px;border-radius:50%;background:var(--vb-green);box-shadow:0 0 0 3px rgba(46,157,91,.18);}
+  .vb-stock__ship{display:flex;align-items:center;gap:6px;}
+  .vb-stock__ship svg{width:17px;height:17px;}
+
+  .vb-list{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:9px;}
+  .vb-list li{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.3;}
+  .vb-list svg{width:18px;height:18px;flex-shrink:0;}
+
+  @media (max-width:380px){
+    .vb-tile__title,.vb-tile__price{font-size:15.5px;}
+    .vb-tile__unit{font-size:13.5px;}
+    .vb-tile__img{width:54px;height:54px;}
+    .vb-inc__name{font-size:13.5px;}
+    .vb-gift{font-size:13px;}
+    .vb-atc{font-size:16px;}
+  }
+</style>
+
+{%- comment -%}
+  Lib Bundle Selector: paste into a "Custom liquid" block on the product page.
+  Needs sections/lib-cart-drawer.liquid, which does the adding to cart.
+
+  Tier prices here are DISPLAY ONLY. The customer pays what your Shopify automatic discounts
+  say, so discount_2 and discount_3 below must match those discounts. See README.
+  ============ EDIT HERE ============
+{%- endcomment -%}
+{%- liquid
+  assign v = product.selected_or_first_available_variant
+
+  # Percent off for 2 and 3 units. Must match your automatic discounts in Shopify.
+  assign discount_2 = 0
+  assign discount_3 = 0
+
+  # Gift product handles (the real products, used for image and name). Blank = no gift.
+  assign gift_1_handle = ''
+  assign gift_2_handle = ''
+  # What each gift normally sells for, in cents (3499 = $34.99)
+  assign gift_1_value = 0
+  assign gift_2_value = 0
+  assign gift_1_sub = ''
+  assign gift_2_sub = ''
+
+  # Free bonus with every order (blank name = hidden)
+  assign bonus_name = ''
+  assign bonus_img = ''
+  assign bonus_note = 'Included with every order'
+
+  # Tile images (blank = product image). Paste URLs from Content > Files.
+  assign img1 = ''
+  assign img2 = ''
+  assign img3 = ''
+
+  assign title1 = '1-Month Supply'
+  assign title2 = '2-Month Supply'
+  assign title3 = '3-Month Supply'
+  assign sub1 = 'One line for tier one'
+  assign sub2 = 'One line for tier two'
+  assign sub3 = 'One line for tier three'
+  assign tag2 = 'Most Popular'
+  assign tag3 = 'Best Value'
+  assign ship_ribbon = '+ FREE SHIPPING'
+  assign heading = 'Choose Your Supply'
+
+  assign inc_name_one = product.title
+  assign inc_name_many = product.title
+  assign inc_sub1 = 'Lasts about 30 days'
+  assign inc_sub2 = 'Lasts about 60 days'
+  assign inc_sub3 = 'Lasts about 90 days'
+  assign days1 = 30
+  assign days2 = 60
+  assign days3 = 90
+  assign per_day_suffix = '/day'
+  assign per_unit_suffix = '/each'
+
+  assign ship_value = ''
+  assign lock_2 = 'Unlock at 2-Month'
+  assign lock_3 = 'Unlock at 3-Month'
+  assign free_ship_text = 'Shipping Over $50'
+  assign guarantee_text = '30-Day Money-Back Guarantee'
+
+  # Trust lines under the guarantee (blank = hidden)
+  assign trust_1 = ''
+  assign trust_2 = ''
+  assign trust_3 = ''
+  # ============ END EDIT ============
+
+  assign keep_2 = 100 | minus: discount_2
+  assign keep_3 = 100 | minus: discount_3
+  assign price1 = v.price
+  assign price2 = v.price | times: 2 | times: keep_2 | divided_by: 100.0 | round
+  assign price3 = v.price | times: 3 | times: keep_3 | divided_by: 100.0 | round
+
+  # Crossed-out totals: your compare-at price x quantity, plus the gifts in that tier
+  assign unit_value = v.price
+  if v.compare_at_price > v.price
+    assign unit_value = v.compare_at_price
+  endif
+  assign gift_1 = all_products[gift_1_handle]
+  assign gift_2 = all_products[gift_2_handle]
+  assign has_gift_1 = false
+  assign has_gift_2 = false
+  if gift_1_handle != blank and gift_1.title != blank
+    assign has_gift_1 = true
+    assign gift_1_name = gift_1.title
+    assign gift_1_img = gift_1.featured_image | image_url: width: 120
+  else
+    assign gift_1_value = 0
+  endif
+  if gift_2_handle != blank and gift_2.title != blank
+    assign has_gift_2 = true
+    assign gift_2_name = gift_2.title
+    assign gift_2_img = gift_2.featured_image | image_url: width: 120
+  else
+    assign gift_2_value = 0
+  endif
+  assign inc_val1 = unit_value
+  assign inc_val2 = unit_value | times: 2
+  assign inc_val3 = unit_value | times: 3
+  assign cmp1 = inc_val1
+  assign cmp2 = inc_val2 | plus: gift_1_value
+  assign cmp3 = inc_val3 | plus: gift_1_value | plus: gift_2_value
+  assign cmp_label1 = 'Regular price'
+  assign cmp_label2 = 'Total value'
+  assign cmp_label3 = 'Total value'
+  if cmp1 <= price1
+    assign cmp1 = blank
+  endif
+  if cmp2 <= price2
+    assign cmp2 = blank
+  endif
+  if cmp3 <= price3
+    assign cmp3 = blank
+  endif
+
+  if product.featured_image
+    assign product_img = product.featured_image | image_url: width: 160
+  endif
+  assign img1 = img1 | default: product_img
+  assign img2 = img2 | default: product_img
+  assign img3 = img3 | default: product_img
+-%}
+
+{%- capture inc_check -%}
+  <svg class="vb-inc__check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#5f7a7c"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+{%- endcapture -%}
+
+{%- capture lock_icon -%}
+  <span class="vb-slot__lock"><svg viewBox="0 0 24 24"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4z"/></svg></span>
+{%- endcapture -%}
+
+{%- capture gift_row_1 -%}
+  {%- if has_gift_1 -%}
+  <div class="vb-gift">
+    <img class="vb-gift__thumb" src="{{ gift_1_img }}" alt="" width="30" height="30" loading="lazy">
+    <span>✓ FREE {{ gift_1_name | escape }}{% if gift_1_value > 0 %} <span class="vb-gift__val">({{ gift_1_value | money }} value)</span>{% endif %}
+      {%- if gift_1_sub != blank -%}<span class="vb-gift__sub">{{ gift_1_sub }}</span>{%- endif -%}
+    </span>
+  </div>
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- capture gift_row_2 -%}
+  {%- if has_gift_2 -%}
+  <div class="vb-gift">
+    <img class="vb-gift__thumb" src="{{ gift_2_img }}" alt="" width="30" height="30" loading="lazy">
+    <span>✓ FREE {{ gift_2_name | escape }}{% if gift_2_value > 0 %} <span class="vb-gift__val">({{ gift_2_value | money }} value)</span>{% endif %}
+      {%- if gift_2_sub != blank -%}<span class="vb-gift__sub">{{ gift_2_sub }}</span>{%- endif -%}
+    </span>
+  </div>
+  {%- endif -%}
+{%- endcapture -%}
+
+<div class="vb" id="bundle" data-lib-bundle>
+
+  {%- if heading != blank -%}
+    <div class="vb-divider"><span>{{ heading }}</span></div>
+  {%- endif -%}
+
+  <div class="vb-tiles" role="radiogroup" aria-label="Choose your supply">
+
+    <div class="vb-tile" role="radio" tabindex="0" aria-checked="false"
+      data-tier="1" data-qty="1" data-price="{{ price1 | money }}" data-cmp="{% if cmp1 != blank %}{{ cmp1 | money }}{% endif %}">
+      <div class="vb-tile__main">
+        <img class="vb-tile__img" src="{{ img1 }}" alt="" width="64" height="64" loading="lazy">
+        <div class="vb-tile__info">
+          <div class="vb-tile__title">{{ title1 }}</div>
+          <div class="vb-tile__unit">{{ sub1 }}</div>
+          <div class="vb-tile__meta">
+            <span class="vb-tile__day">{{ price1 | divided_by: days1 | money }}{{ per_day_suffix }}</span>
+            <span class="vb-tile__per">{{ price1 | money }}{{ per_unit_suffix }}</span>
+          </div>
+        </div>
+        <div class="vb-tile__prices">
+          <div class="vb-tile__price">{{ price1 | money }}</div>
+          {%- if cmp1 != blank -%}<span class="vb-tile__cmp-lbl">{{ cmp_label1 }}</span><s class="vb-tile__cmp">{{ cmp1 | money }}</s>{%- endif -%}
+        </div>
+      </div>
+      <div class="vb-inc">
+        {{ inc_check }}
+        <div>
+          <div class="vb-inc__name">1x {{ inc_name_one }} <span class="vb-inc__val">({{ inc_val1 | money }} Value)</span></div>
+          {%- if inc_sub1 != blank -%}<div class="vb-inc__sub">{{ inc_sub1 }}</div>{%- endif -%}
+        </div>
+      </div>
+    </div>
+
+    <div class="vb-tile" role="radio" tabindex="0" aria-checked="false"
+      data-tier="2" data-qty="2" data-price="{{ price2 | money }}" data-cmp="{% if cmp2 != blank %}{{ cmp2 | money }}{% endif %}"   data-default="true">
+      <span class="vb-tag">{{ tag2 }}</span>
+      <span class="vb-ribbon">{{ ship_ribbon }}</span>
+      <div class="vb-tile__main">
+        <img class="vb-tile__img" src="{{ img2 }}" alt="" width="64" height="64" loading="lazy">
+        <div class="vb-tile__info">
+          <div class="vb-tile__title">{{ title2 }}</div>
+          <div class="vb-tile__unit">{{ sub2 }}</div>
+          <div class="vb-tile__meta">
+            <span class="vb-tile__day">{{ price2 | divided_by: days2 | money }}{{ per_day_suffix }}</span>
+            <span class="vb-tile__per">{{ price2 | divided_by: 2 | money }}{{ per_unit_suffix }}</span>
+          </div>
+        </div>
+        <div class="vb-tile__prices">
+          <div class="vb-tile__price">{{ price2 | money }}</div>
+          {%- if cmp2 != blank -%}<span class="vb-tile__cmp-lbl">{{ cmp_label2 }}</span><s class="vb-tile__cmp">{{ cmp2 | money }}</s>{%- endif -%}
+        </div>
+      </div>
+      <div class="vb-inc">
+        {{ inc_check }}
+        <div>
+          <div class="vb-inc__name">2x {{ inc_name_many }} <span class="vb-inc__val">({{ inc_val2 | money }} Value)</span></div>
+          {%- if inc_sub2 != blank -%}<div class="vb-inc__sub">{{ inc_sub2 }}</div>{%- endif -%}
+        </div>
+      </div>
+      {{ gift_row_1 }}
+    </div>
+
+    <div class="vb-tile" role="radio" tabindex="0" aria-checked="false"
+      data-tier="3" data-qty="3" data-price="{{ price3 | money }}" data-cmp="{% if cmp3 != blank %}{{ cmp3 | money }}{% endif %}">
+      <span class="vb-tag">{{ tag3 }}</span>
+      <span class="vb-ribbon">{{ ship_ribbon }}</span>
+      <div class="vb-tile__main">
+        <img class="vb-tile__img" src="{{ img3 }}" alt="" width="64" height="64" loading="lazy">
+        <div class="vb-tile__info">
+          <div class="vb-tile__title">{{ title3 }}</div>
+          <div class="vb-tile__unit">{{ sub3 }}</div>
+          <div class="vb-tile__meta">
+            <span class="vb-tile__day">{{ price3 | divided_by: days3 | money }}{{ per_day_suffix }}</span>
+            <span class="vb-tile__per">{{ price3 | divided_by: 3 | money }}{{ per_unit_suffix }}</span>
+          </div>
+        </div>
+        <div class="vb-tile__prices">
+          <div class="vb-tile__price">{{ price3 | money }}</div>
+          {%- if cmp3 != blank -%}<span class="vb-tile__cmp-lbl">{{ cmp_label3 }}</span><s class="vb-tile__cmp">{{ cmp3 | money }}</s>{%- endif -%}
+        </div>
+      </div>
+      <div class="vb-inc">
+        {{ inc_check }}
+        <div>
+          <div class="vb-inc__name">3x {{ inc_name_many }} <span class="vb-inc__val">({{ inc_val3 | money }} Value)</span></div>
+          {%- if inc_sub3 != blank -%}<div class="vb-inc__sub">{{ inc_sub3 }}</div>{%- endif -%}
+        </div>
+      </div>
+      {{ gift_row_2 }}
+      {{ gift_row_1 }}
+    </div>
+  </div>
+
+  <div class="vb-track" aria-live="polite">
+    <span class="vb-track__label">GIFTS UNLOCKED</span>
+    <div class="vb-track__row">
+      <div class="vb-slot is-locked" data-unlock-at="2">
+        <div class="vb-slot__media">
+          <svg class="vb-truck" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="16" width="34" height="26" rx="3" fill="#2f6b4f"/><path d="M38 24h12l8 9v9H38z" fill="#2f6b4f"/><path d="M42 27h7l5 6H42z" fill="#e8f3ec"/><circle cx="16" cy="45" r="5" fill="#222"/><circle cx="48" cy="45" r="5" fill="#222"/><text x="21" y="32" font-size="7" font-weight="800" fill="#fff" text-anchor="middle" font-family="Arial">FREE</text></svg>
+          {{ lock_icon }}
+        </div>
+        {%- if ship_value != blank -%}<span class="vb-slot__val">{{ ship_value }}</span>{%- endif -%}
+        <span class="vb-slot__name">FREE Shipping</span>
+        <span class="vb-slot__locked-txt">{{ lock_2 }}</span>
+      </div>
+      {%- if has_gift_1 -%}
+      <span class="vb-plus" aria-hidden="true">+</span>
+      <div class="vb-slot is-locked" data-unlock-at="2">
+        <div class="vb-slot__media">
+          <img src="{{ gift_1_img }}" alt="" width="52" height="52" loading="lazy">
+          {{ lock_icon }}
+        </div>
+        {%- if gift_1_value > 0 -%}<span class="vb-slot__val">{{ gift_1_value | money }}</span>{%- endif -%}
+        <span class="vb-slot__name">FREE {{ gift_1_name | escape }}</span>
+        <span class="vb-slot__locked-txt">{{ lock_2 }}</span>
+      </div>
+      {%- endif -%}
+      {%- if has_gift_2 -%}
+      <span class="vb-plus" aria-hidden="true">+</span>
+      <div class="vb-slot is-locked" data-unlock-at="3">
+        <div class="vb-slot__media">
+          <img src="{{ gift_2_img }}" alt="" width="52" height="52" loading="lazy">
+          {{ lock_icon }}
+        </div>
+        {%- if gift_2_value > 0 -%}<span class="vb-slot__val">{{ gift_2_value | money }}</span>{%- endif -%}
+        <span class="vb-slot__name">FREE {{ gift_2_name | escape }}</span>
+        <span class="vb-slot__locked-txt">{{ lock_3 }}</span>
+      </div>
+      {%- endif -%}
+    </div>
+
+    {%- if bonus_name != blank -%}
+    <div class="vb-track__sep" aria-hidden="true"><span class="vb-plus">+</span></div>
+    <div class="vb-track__extra">
+      {%- if bonus_img != blank -%}<div class="vb-track__extra-media"><img src="{{ bonus_img }}" alt="" width="42" height="42" loading="lazy"></div>{%- endif -%}
+      <div class="vb-track__extra-txt">
+        <span class="vb-track__extra-name">FREE {{ bonus_name }}</span>
+        {%- if bonus_note != blank -%}<span class="vb-track__extra-note">{{ bonus_note }}</span>{%- endif -%}
+      </div>
+    </div>
+    {%- endif -%}
+  </div>
+
+  <div class="vb-stock">
+    {%- if v.available -%}<span class="vb-stock__in"><span class="vb-stock__dot"></span>In Stock</span>{%- else -%}<span class="vb-stock__in">Sold Out</span>{%- endif -%}
+    <span class="vb-stock__ship">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.6" aria-hidden="true"><path d="M2 12l7-2 4-7h2l-2 7 6 1 2-2h1l-1 3 1 3h-1l-2-2-6 1 2 7h-2l-4-7-7-2z"/></svg>
+      <span><b>FREE</b> {{ free_ship_text }}</span>
+    </span>
+  </div>
+
+  <button type="button" class="vb-atc" data-vb-atc{% unless v.available %} disabled{% endunless %}>
+    <span>{% if v.available %}Add To Cart{% else %}Sold Out{% endif %}</span>
+    <span class="vb-atc__pill"><s data-vb-cmp></s><span data-vb-price></span></span>
+    <svg class="vb-atc__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+  </button>
+  <div class="vb-error" data-vb-error role="alert">Couldn't add to cart. Check your connection and try again.</div>
+
+  <div class="vb-guarantee">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.6" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+    <span>{{ guarantee_text }}</span>
+  </div>
+  <ul class="vb-list" role="list">
+    {%- for line in (1..3) -%}
+      {%- case line -%}
+        {%- when 1 -%}{%- assign t = trust_1 -%}
+        {%- when 2 -%}{%- assign t = trust_2 -%}
+        {%- when 3 -%}{%- assign t = trust_3 -%}
+      {%- endcase -%}
+      {%- if t != blank -%}
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#5f7a7c"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{ t }}</li>
+      {%- endif -%}
+    {%- endfor -%}
+  </ul>
+
+  <div class="vb-pay">
+    {%- for type in shop.enabled_payment_types -%}
+      {{ type | payment_type_svg_tag }}
+    {%- endfor -%}
+  </div>
+</div>
+
+<script>
+(function(){
+  var root = document.getElementById('bundle');
+  if (!root) return;
+
+  var tiles = Array.prototype.slice.call(root.querySelectorAll('.vb-tile'));
+  var slots = Array.prototype.slice.call(root.querySelectorAll('.vb-slot'));
+  var btn = root.querySelector('[data-vb-atc]');
+  var priceEl = root.querySelector('[data-vb-price]');
+  var cmpEl = root.querySelector('[data-vb-cmp]');
+  var errEl = root.querySelector('[data-vb-error]');
+  var selected = null;
+
+  function select(tile){
+    selected = tile;
+    tiles.forEach(function(t){
+      var on = t === tile;
+      t.classList.toggle('is-selected', on);
+      t.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    var tier = parseInt(tile.getAttribute('data-tier'), 10) || 1;
+    slots.forEach(function(s){ s.classList.toggle('is-locked', tier < parseInt(s.getAttribute('data-unlock-at'), 10)); });
+    priceEl.textContent = tile.getAttribute('data-price');
+    cmpEl.textContent = tile.getAttribute('data-cmp') || '';
+    errEl.style.display = 'none';
+    root.setAttribute('data-selected-tier', tile.getAttribute('data-tier'));
+  }
+  tiles.forEach(function(t){
+    t.addEventListener('click', function(){ select(t); });
+    t.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); select(t); }
+    });
+  });
+  select(tiles.filter(function(t){ return t.getAttribute('data-default') === 'true'; })[0] || tiles[0]);
+
+  /* The cart drawer (section lib-cart-drawer) owns all cart logic:
+     it swaps in this tier, adds the tier's free gifts and bonus, then slides open. */
+  btn.addEventListener('click', function(){
+    if (!selected) return;
+    var tier = parseInt(selected.getAttribute('data-tier'), 10) || 1;
+    if (!window.LibCart || typeof window.LibCart.setTier !== 'function'){
+      console.error('[Lib bundle] Cart drawer script did not load');
+      errEl.textContent = 'Cart is unavailable: the cart drawer script did not load.';
+      errEl.style.display = 'block';
+      return;
+    }
+    btn.disabled = true;
+    errEl.style.display = 'none';
+    Promise.resolve()
+      .then(function(){ return window.LibCart.setTier(tier, { open: true }); })
+      .catch(function(e){
+        var msg = window.LibCart.errorText ? window.LibCart.errorText(e) : String(e);
+        console.error('[Lib bundle]', msg, e && e.body);
+        errEl.textContent = 'Couldn\u2019t add to cart: ' + msg.replace(/^\/cart\/[a-z]+\.js: /, '');
+        errEl.style.display = 'block';
+      })
+      .then(function(){ btn.disabled = false; });
+  });
+})();
+</script>

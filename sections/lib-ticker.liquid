@@ -1,0 +1,359 @@
+{%- comment -%}
+  Lib Ticker
+  Endless scrolling strip of icon + text items. Icons are Google Material Symbols names (fonts.google.com/icons); needs snippets/lib-fonts.liquid.
+{%- endcomment -%}
+
+{%- liquid
+  assign sid = 'lib-tick-' | append: section.id
+  if section.settings.direction == 'right'
+    assign anim_dir = 'reverse'
+  else
+    assign anim_dir = 'normal'
+  endif
+-%}
+
+{%- style -%}
+  #{{ sid }}, #{{ sid }} * { box-sizing: border-box; }
+  #{{ sid }} {
+    background: {{ section.settings.bg_color }};
+    color: {{ section.settings.text_color }};
+    overflow: hidden;
+    width: 100%;
+    padding: {{ section.settings.pad_y }}px 0;
+    margin-top: {{ section.settings.margin_top }}px;
+    margin-bottom: {{ section.settings.margin_bottom }}px;
+  }
+
+  #{{ sid }} .tk-track {
+    display: flex;
+    width: max-content;
+    animation: lib-tick-{{ section.id }} {{ section.settings.speed }}s linear infinite;
+    animation-direction: {{ anim_dir }};
+    will-change: transform;
+  }
+
+  {%- if section.settings.pause_hover -%}
+  #{{ sid }}:hover .tk-track { animation-play-state: paused; }
+  {%- endif -%}
+
+  #{{ sid }} .tk-group {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  #{{ sid }} .tk-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 {{ section.settings.gap_mobile }}px 0 0 !important;
+    padding: 0 !important;
+    white-space: nowrap;
+    font-size: {{ section.settings.font_size }}px !important;
+    font-weight: 400 !important;
+    line-height: 1.4 !important;
+    letter-spacing: 0 !important;
+    color: inherit !important;
+  }
+
+  #{{ sid }} .tk-icon {
+    position: relative;
+    display: block;
+    flex-shrink: 0;
+    font-family: 'Material Symbols Outlined' !important;
+    font-size: {{ section.settings.font_size | plus: 4 }}px !important;
+    font-weight: 400 !important;
+    font-style: normal !important;
+    line-height: 1 !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+    white-space: nowrap;
+    direction: ltr;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'liga';
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    color: inherit;
+  }
+
+  /* Diagonal cross-out for "No ___" claims */
+  #{{ sid }} .tk-icon--crossed::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1.15em;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    box-shadow: 0 0 0 1.5px {{ section.settings.bg_color }};
+    transform: translate(-50%, -50%) rotate(-45deg);
+  }
+
+  @keyframes lib-tick-{{ section.id }} {
+    from { transform: translate3d(0, 0, 0); }
+    to   { transform: translate3d(-50%, 0, 0); }
+  }
+
+  @media (min-width: 769px) {
+    #{{ sid }} .tk-item {
+      margin-right: {{ section.settings.gap_desktop }}px !important;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #{{ sid }} .tk-track { animation: none; }
+  }
+
+  #{{ sid }} .tk-sr {
+    position: absolute !important;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+{%- endstyle -%}
+
+{%- capture tk_items -%}
+  {%- for block in section.blocks -%}
+    <li class="tk-item" {{ block.shopify_attributes }}>
+      {%- if block.settings.icon != blank -%}
+        <span class="tk-icon{% if block.settings.crossed %} tk-icon--crossed{% endif %}">{{ block.settings.icon | strip | downcase }}</span>
+      {%- endif -%}
+      <span>{{ block.settings.text }}</span>
+    </li>
+  {%- endfor -%}
+{%- endcapture -%}
+
+<div id="{{ sid }}" class="lib-ticker">
+  {%- comment -%} Screen readers get one clean list; the moving copies are hidden from them {%- endcomment -%}
+  <ul class="tk-sr">
+    {%- for block in section.blocks -%}<li>{{ block.settings.text }}</li>{%- endfor -%}
+  </ul>
+
+  <div class="tk-track" aria-hidden="true">
+    {%- for g in (1..2) -%}
+      <ul class="tk-group" role="presentation">
+        {%- for r in (1..section.settings.repeat) -%}{{ tk_items }}{%- endfor -%}
+      </ul>
+    {%- endfor -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Lib Ticker",
+  "tag": "section",
+  "class": "lib-ticker-section",
+  "max_blocks": 14,
+  "settings": [
+    {
+      "type": "header",
+      "content": "Motion"
+    },
+    {
+      "type": "range",
+      "id": "speed",
+      "label": "Loop duration (higher = slower)",
+      "min": 10,
+      "max": 90,
+      "step": 5,
+      "unit": "s",
+      "default": 35
+    },
+    {
+      "type": "select",
+      "id": "direction",
+      "label": "Direction",
+      "options": [
+        {
+          "value": "left",
+          "label": "Scroll left"
+        },
+        {
+          "value": "right",
+          "label": "Scroll right"
+        }
+      ],
+      "default": "left"
+    },
+    {
+      "type": "checkbox",
+      "id": "pause_hover",
+      "label": "Pause on hover (desktop)",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "repeat",
+      "label": "Repeat items",
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "default": 2,
+      "info": "Raise this if you ever see a gap in the loop on very wide screens."
+    },
+    {
+      "type": "header",
+      "content": "Style"
+    },
+    {
+      "type": "range",
+      "id": "font_size",
+      "label": "Text size",
+      "min": 12,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "pad_y",
+      "label": "Bar height (top/bottom padding)",
+      "min": 6,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "gap_desktop",
+      "label": "Space between items (desktop)",
+      "min": 20,
+      "max": 80,
+      "step": 2,
+      "unit": "px",
+      "default": 48
+    },
+    {
+      "type": "range",
+      "id": "gap_mobile",
+      "label": "Space between items (mobile)",
+      "min": 16,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "default": 36
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background",
+      "default": "#607a7c"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text + icons",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "Spacing around the bar"
+    },
+    {
+      "type": "range",
+      "id": "margin_top",
+      "label": "Space above",
+      "min": 0,
+      "max": 60,
+      "step": 4,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "margin_bottom",
+      "label": "Space below",
+      "min": 0,
+      "max": 60,
+      "step": 4,
+      "unit": "px",
+      "default": 0
+    }
+  ],
+  "blocks": [
+    {
+      "type": "item",
+      "name": "Ticker item",
+      "settings": [
+        {
+          "type": "text",
+          "id": "icon",
+          "label": "Icon name",
+          "default": "check_circle",
+          "info": "Any icon from fonts.google.com/icons, e.g. anchor, visibility, water_drop. Leave empty for no icon."
+        },
+        {
+          "type": "checkbox",
+          "id": "crossed",
+          "label": "Cross out the icon",
+          "default": false,
+          "info": "Adds a diagonal line, for claims like \"No Needles\"."
+        },
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Text",
+          "default": "Benefit"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Lib Ticker",
+      "blocks": [
+        {
+          "type": "item",
+          "settings": {
+            "icon": "check_circle",
+            "text": "Benefit one"
+          }
+        },
+        {
+          "type": "item",
+          "settings": {
+            "icon": "check_circle",
+            "text": "Benefit two"
+          }
+        },
+        {
+          "type": "item",
+          "settings": {
+            "icon": "check_circle",
+            "text": "Benefit three"
+          }
+        },
+        {
+          "type": "item",
+          "settings": {
+            "icon": "check_circle",
+            "text": "Benefit four"
+          }
+        },
+        {
+          "type": "item",
+          "settings": {
+            "icon": "local_shipping",
+            "text": "Free shipping"
+          }
+        },
+        {
+          "type": "item",
+          "settings": {
+            "icon": "verified_user",
+            "text": "Money-back guarantee"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

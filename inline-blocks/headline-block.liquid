@@ -1,0 +1,129 @@
+{%- comment -%}
+  Lib Headline Block: paste into a "Custom liquid" block on the product page.
+  Pill, stars, headline, live price, authority line, bullets.
+  The price follows the tier picked in bundle-selector.liquid, if it is on the page.
+{%- endcomment -%}
+{%- liquid
+  # ============ EDIT HERE ============  (blank = hidden)
+  assign pill = 'One-line qualifier'
+  # Only fill this in with your real rating
+  assign stars_text = ''
+  assign h1_start = product.title
+  assign h1_accent = 'The Main Promise.'
+  assign h1_end = 'No Downside.'
+  assign show_price = true
+  assign auth_title = 'Why trust this'
+  assign auth_text = '<b>Proof point,</b> with one supporting detail.'
+  assign b1 = '<b>Benefit one</b>, with a short reason'
+  assign b2 = '<b>Benefit two</b>, with a short reason'
+  assign b3 = '<b>Benefit three</b>, with a short reason'
+  assign b4 = ''
+  assign b5 = ''
+  assign b6 = ''
+  assign footnote = ''
+  # ============ END EDIT ============
+  assign hv = product.selected_or_first_available_variant
+-%}
+
+<style>
+  @media screen and (max-width:749px){ .product__info-wrapper{padding-top:1.2rem;} }
+  .vh2{font-family:'Inter Tight',sans-serif;color:#111;margin:4px 0 18px;}
+  .vh2 *{box-sizing:border-box;}
+
+  .vh2__pill{display:inline-flex;align-items:center;gap:10px;max-width:100%;background:#2f4546;color:#eef3f3 !important;
+    border-radius:999px;padding:9px 18px !important;margin:0 0 14px !important;font-size:14px !important;font-weight:500 !important;
+    line-height:1.25 !important;letter-spacing:0 !important;box-shadow:0 6px 16px rgba(47,69,70,.22);}
+  .vh2__pill::before{content:"";width:9px;height:9px;border-radius:50%;background:#c9d8d6;flex-shrink:0;}
+
+  .vh2__stars{display:flex;align-items:center;gap:10px;margin:0 0 10px !important;font-size:16px !important;line-height:1.2 !important;color:#111 !important;}
+  .vh2__stars span{display:inline-flex;gap:1px;}
+  .vh2__stars svg{width:18px;height:18px;display:block;fill:#111;}
+
+  .vh2__h1{font-family:'Inter Tight',sans-serif !important;font-size:31px !important;font-weight:600 !important;line-height:1.13 !important;
+    letter-spacing:-0.02em !important;color:#111 !important;text-transform:none !important;margin:0 0 14px !important;}
+  .vh2__h1 em{font-style:normal;color:#46615f;}
+
+  .vh2__price{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;margin:0 0 16px !important;}
+  .vh2__now{font-size:30px;font-weight:700;line-height:1;color:#111;}
+  .vh2__was{font-size:20px;line-height:1;color:#6b7677;text-decoration:line-through;}
+  .vh2__save{display:inline-block;background:#46615f;color:#fff;border-radius:999px;padding:6px 13px;font-size:14.5px;font-weight:600;line-height:1.1;}
+
+  .vh2__auth{margin:0 0 16px;padding:0 0 16px;border-bottom:1px solid #d9dddd;}
+  .vh2__auth-title{display:flex;align-items:center;gap:8px;font-family:Georgia,'Times New Roman',serif;font-size:21px;line-height:1.2;color:#111;margin:0 0 4px;}
+  .vh2__auth-title svg{width:20px;height:20px;flex-shrink:0;display:block;}
+  .vh2__auth-text{font-size:15px !important;line-height:1.4 !important;color:#222 !important;margin:0 !important;}
+  .vh2__auth-text b{font-weight:700;}
+
+  .vh2__list{list-style:none !important;margin:0 !important;padding:0 0 16px !important;display:flex;flex-direction:column;gap:12px;border-bottom:1px solid #d9dddd;}
+  .vh2__li{display:flex;align-items:flex-start;gap:11px;margin:0 !important;padding:0 !important;font-size:16px !important;line-height:1.35 !important;color:#222 !important;}
+  .vh2__li::before{display:none !important;}
+  .vh2__li svg{width:21px;height:21px;flex-shrink:0;margin-top:1px;display:block;}
+  .vh2__li b{font-weight:700;color:#111;}
+  .vh2__foot{font-size:12px !important;line-height:1.4 !important;color:#6b7677 !important;margin:8px 0 0 !important;}
+
+  @media (min-width:750px){
+    .vh2__h1{font-size:36px !important;}
+    .vh2__li{font-size:16.5px !important;}
+  }
+</style>
+
+{%- capture star -%}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55L2.48 9.42l6.58-.96z"/></svg>{%- endcapture -%}
+{%- capture check -%}<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#46615f"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>{%- endcapture -%}
+
+<div class="vh2">
+  {%- if pill != blank -%}<p class="vh2__pill">{{ pill }}</p>{%- endif -%}
+
+  {%- if stars_text != blank -%}<p class="vh2__stars"><span aria-hidden="true">{{ star }}{{ star }}{{ star }}{{ star }}{{ star }}</span>{{ stars_text }}</p>{%- endif -%}
+
+  <h1 class="vh2__h1">{{ h1_start }} <em>{{ h1_accent }}</em> {{ h1_end }}</h1>
+
+  {%- if show_price -%}
+    <div class="vh2__price" data-vh2-price>
+      <span class="vh2__now" data-vh2-now>{{ hv.price | money }}</span>
+      <span class="vh2__was" data-vh2-was>{% if hv.compare_at_price > hv.price %}{{ hv.compare_at_price | money }}{% endif %}</span>
+      <span class="vh2__save" data-vh2-save style="display:none"></span>
+    </div>
+  {%- endif -%}
+
+  {%- if auth_title != blank -%}
+  <div class="vh2__auth">
+    <p class="vh2__auth-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#46615f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+      {{ auth_title }}
+    </p>
+    <p class="vh2__auth-text">{{ auth_text }}</p>
+  </div>
+  {%- endif -%}
+
+  <ul class="vh2__list" role="list">
+    {%- assign bl = b1 | append: '||' | append: b2 | append: '||' | append: b3 | append: '||' | append: b4 | append: '||' | append: b5 | append: '||' | append: b6 | split: '||' -%}
+    {%- for b in bl -%}{%- if b != blank -%}<li class="vh2__li">{{ check }}<span>{{ b }}</span></li>{%- endif -%}{%- endfor -%}
+  </ul>
+  {%- if footnote != blank -%}<p class="vh2__foot">{{ footnote }}</p>{%- endif -%}
+</div>
+
+{%- if show_price -%}
+<script>
+(function(){
+  var now = document.querySelector('[data-vh2-now]'), was = document.querySelector('[data-vh2-was]'), save = document.querySelector('[data-vh2-save]');
+  if (!now) return;
+  function num(s){ return parseFloat(String(s || '').replace(/[^0-9.]/g, '')) || 0; }
+  function sync(){
+    var t = document.querySelector('.vb-tile.is-selected');
+    if (!t) return;
+    var p = t.getAttribute('data-price'), c = t.getAttribute('data-cmp');
+    if (p) now.textContent = p;
+    was.textContent = c || '';
+    var diff = Math.round(num(c) - num(p));
+    save.style.display = diff > 0 ? '' : 'none';
+    save.textContent = 'Save $' + diff;
+  }
+  function start(){
+    sync();
+    var vb = document.querySelector('.vb');
+    if (vb && 'MutationObserver' in window) new MutationObserver(sync).observe(vb, { attributes: true, subtree: true, attributeFilter: ['class', 'data-selected-tier'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+{%- endif -%}

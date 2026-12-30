@@ -1,0 +1,921 @@
+{%- comment -%}
+  Lib Ingredients
+  Swipeable ingredient or feature cards. The last sentence of each card is underlined automatically, so end on the benefit.
+{%- endcomment -%}
+
+{%- assign sid = 'lib-actives-' | append: section.id -%}
+{%- assign slide_count = section.blocks.size -%}
+
+{%- style -%}
+  #{{ sid }}, #{{ sid }} * { box-sizing: border-box; }
+  #{{ sid }} {
+    display: block;
+    background: {{ section.settings.section_bg }};
+    color: {{ section.settings.text_color }};
+    padding: {{ section.settings.pad_mobile }}px 0;
+    --act-accent: {{ section.settings.accent_color }};
+    --act-gap: 12px;
+  }
+  #{{ sid }}, #{{ sid }} * { box-sizing: border-box; }
+  #{{ sid }} .act-wrap { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+  #{{ sid }} .act-head { text-align: center; margin: 0 0 32px; }
+  #{{ sid }} .act-title {
+    font-family: var(--font-heading-family, inherit);
+    font-size: {{ section.settings.headline_size_mobile }}px !important;
+    font-weight: 700 !important;
+    line-height: 1.24 !important;
+    letter-spacing: -0.035em !important;
+    text-transform: none !important;
+    color: {{ section.settings.heading_color }} !important;
+    margin: 0 0 16px !important;
+    padding: 0 !important;
+  }
+  #{{ sid }} .act-title__hl {
+    display: inline;
+    background: var(--act-accent);
+    color: {{ section.settings.highlight_text }};
+    padding: 1px 6px 3px;
+    border-radius: 3px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  #{{ sid }} .act-sub {
+    max-width: 370px;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    line-height: 1.4 !important;
+    letter-spacing: -0.015em !important;
+    color: {{ section.settings.text_color }} !important;
+    margin: 0 auto !important;
+  }
+  #{{ sid }} .act-track {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: var(--act-gap);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    list-style: none;
+    margin: 0 !important;
+    padding: 0 !important;
+    overscroll-behavior-x: contain;
+    border: 0;
+  }
+  #{{ sid }} .act-track::-webkit-scrollbar { display: none; }
+  #{{ sid }} .act-card {
+    flex: 0 0 100%;
+    min-width: 0;
+    list-style: none;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    display: flex;
+    flex-direction: column;
+    background: {{ section.settings.card_bg }};
+    border: 1px solid {{ section.settings.card_border }};
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #{{ sid }} .act-card::before, #{{ sid }} .act-card::marker { content: none; }
+  #{{ sid }} .act-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2.25 / 1;
+    object-fit: {{ section.settings.image_fit }};
+    object-position: center;
+    background: {{ section.settings.image_bg }};
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+  }
+  #{{ sid }} .act-body { padding: 18px 16px 20px; }
+  #{{ sid }} .act-name {
+    font-family: var(--font-heading-family, inherit);
+    font-size: {{ section.settings.name_size_mobile }}px !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    letter-spacing: -0.02em !important;
+    text-transform: none !important;
+    color: {{ section.settings.heading_color }} !important;
+    margin: 0 0 10px !important;
+    padding: 0 !important;
+    overflow-wrap: break-word;
+  }
+  #{{ sid }} .act-name__suffix { font-weight: 400; color: var(--act-accent); }
+  #{{ sid }} .act-text {
+    font-size: 14.5px !important;
+    font-weight: 400 !important;
+    line-height: 1.4 !important;
+    letter-spacing: -0.015em !important;
+    color: {{ section.settings.text_color }} !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #{{ sid }} .act-tag {
+    display: inline-block;
+    font-size: 12px;
+    line-height: 1.3;
+    color: {{ section.settings.highlight_text }};
+    background: var(--act-accent);
+    padding: 4px 8px;
+    margin: 0 0 10px;
+    border-radius: 3px;
+  }
+  #{{ sid }} .act-chip {
+    display: inline-block;
+    max-width: 100%;
+    border: 1px solid {{ section.settings.chip_border }};
+    background: {{ section.settings.chip_bg }};
+    color: {{ section.settings.chip_text }};
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.35;
+    padding: 4px 8px;
+    border-radius: 4px;
+    margin: 0 0 10px;
+  }
+  #{{ sid }} .act-controls { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 16px; }
+  #{{ sid }} .act-controls[hidden] { display: none !important; }
+  #{{ sid }} .act-arrow {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--act-accent);
+    box-shadow: none;
+    cursor: pointer;
+  }
+  #{{ sid }} .act-arrow::before, #{{ sid }} .act-arrow::after { display: none; }
+  #{{ sid }} .act-arrow span { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: 1px solid currentColor; border-radius: 50%; }
+  #{{ sid }} .act-arrow svg { width: 18px; height: 18px; display: block; }
+  #{{ sid }} .act-arrow:disabled { opacity: 0.4; cursor: default; }
+  #{{ sid }} .act-arrow:focus-visible, #{{ sid }} .act-track:focus-visible { outline: 2px solid var(--act-accent); outline-offset: 3px; }
+  #{{ sid }} .act-cta-wrap { margin: 22px auto 0; text-align: center; }
+  #{{ sid }} .act-cta {
+    display: block;
+    width: 100%;
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 16px 14px;
+    border: 0;
+    border-radius: 6px;
+    background: {{ section.settings.button_bg }};
+    color: {{ section.settings.button_text_color }} !important;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  #{{ sid }} .act-cta:hover { opacity: 0.92; }
+  #{{ sid }} .act-cta:focus-visible { outline: 2px solid var(--act-accent); outline-offset: 3px; }
+  #{{ sid }} .act-guarantee {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    line-height: 1.4 !important;
+    color: {{ section.settings.text_color }} !important;
+    margin: 12px 0 0 !important;
+  }
+  #{{ sid }} .act-guarantee svg { display: block; flex: 0 0 18px; width: 18px; height: 18px; }
+  #{{ sid }} .act-card--review { background: {{ section.settings.review_bg }}; border-color: {{ section.settings.review_bg }}; }
+  #{{ sid }} .act-review { padding: 24px 20px; margin: 0; }
+  #{{ sid }} .act-review__stars, #{{ sid }} .act-below-review__stars { display: flex; gap: 3px; margin: 0 0 12px; }
+  #{{ sid }} .act-review__stars svg, #{{ sid }} .act-below-review__stars svg { width: 15px; height: 15px; display: block; }
+  #{{ sid }} .act-review__title { font-size: 18px !important; font-weight: 700 !important; line-height: 1.3 !important; color: {{ section.settings.review_text }} !important; margin: 0 0 10px !important; }
+  #{{ sid }} .act-review__text, #{{ sid }} .act-below-review__text { font-size: 14.5px !important; font-weight: 400 !important; line-height: 1.4 !important; padding: 0 !important; border: 0 !important; margin: 0 0 14px !important; }
+  #{{ sid }} .act-review__text { color: {{ section.settings.review_text }} !important; }
+  #{{ sid }} .act-review__who, #{{ sid }} .act-below-review__who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; line-height: 1.3; }
+  #{{ sid }} .act-review__who { color: {{ section.settings.review_text }}; }
+  #{{ sid }} .act-review__name, #{{ sid }} .act-below-review__name { font-weight: 700; }
+  #{{ sid }} .act-below-review { max-width: 640px; margin: 24px auto 0; padding: 16px; border-left: 3px solid var(--act-accent); background: {{ section.settings.card_bg }}; border-radius: 4px; }
+  #{{ sid }} .act-below-review__text { color: {{ section.settings.text_color }} !important; }
+  #{{ sid }} .act-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  @media (min-width: 600px) and (max-width: 989px) {
+    #{{ sid }} .act-wrap { padding: 0 24px; }
+    #{{ sid }} .act-card { flex-basis: calc((100% - 12px) / 2); }
+  }
+  @media (min-width: 990px) {
+    #{{ sid }} { padding: {{ section.settings.pad_desktop }}px 0; --act-gap: 20px; }
+    #{{ sid }} .act-wrap { padding: 0 48px; }
+    #{{ sid }} .act-head { margin-bottom: 36px; }
+    #{{ sid }} .act-title { font-size: {{ section.settings.headline_size_desktop }}px !important; }
+    #{{ sid }} .act-sub { max-width: 620px; font-size: 17px !important; }
+    #{{ sid }} .act-card { flex-basis: calc((100% - 40px) / 3); }
+    #{{ sid }} .act-img { aspect-ratio: 2 / 1; }
+    #{{ sid }} .act-name { font-size: {{ section.settings.name_size_desktop }}px !important; }
+    #{{ sid }} .act-body { padding: 18px 18px 22px; }
+    #{{ sid }} .act-cta-wrap { margin-top: 26px; }
+  }
+  @media (max-width: 359px) {
+    #{{ sid }} .act-title { font-size: min({{ section.settings.headline_size_mobile }}px, 23px) !important; }
+    #{{ sid }} .act-guarantee { font-size: 12.5px !important; }
+  }
+{%- endstyle -%}
+
+<lib-ingredients id="{{ sid }}" class="lib-actives" role="region" aria-labelledby="{{ sid }}-heading">
+  <div class="act-wrap">
+    <div class="act-head">
+      <h2 id="{{ sid }}-heading" class="act-title">
+        {%- if section.settings.headline_highlight != blank -%}
+          <span class="act-title__hl">{{ section.settings.headline_highlight | escape }}</span>
+        {%- endif %}
+        {% if section.settings.headline_main != blank -%}
+          <span class="act-title__main">{{ section.settings.headline_main | escape }}</span>
+        {%- endif -%}
+      </h2>
+      {%- if section.settings.subheadline != blank -%}
+        <p class="act-sub">{{ section.settings.subheadline | escape }}</p>
+      {%- endif -%}
+    </div>
+
+    <ul id="{{ sid }}-track" class="act-track" role="list" tabindex="0" aria-label="Ingredient slides">
+      {%- for block in section.blocks -%}
+        {%- if block.type == 'active' -%}
+          {%- liquid
+            assign img_src = block.settings.image_url
+            if block.settings.image != blank
+              assign img_src = block.settings.image | image_url: width: 960
+            endif
+          -%}
+          <li class="act-card" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>
+            {%- if img_src != blank -%}
+              {%- liquid
+                if block.settings.image == blank and img_src contains 'cdn.shopify.com'
+                    unless img_src contains '?'
+                    assign img_src = img_src | append: '?width=960'
+                    endunless
+                endif
+                -%}
+                <img class="act-img" src="{{ img_src | escape }}" alt="{{ block.settings.name | escape }}" {% if forloop.index > 3 %}loading="lazy"{% endif %} decoding="async" width="900" height="400">
+            {%- endif -%}
+            <div class="act-body">
+              {%- if section.settings.show_tags and block.settings.tag != blank -%}
+                <p class="act-tag">{{ block.settings.tag | escape }}</p>
+              {%- endif -%}
+              <h3 class="act-name">
+                {{- block.settings.name | escape -}}
+                {%- if block.settings.name_suffix != blank %} <span class="act-name__suffix">{{ block.settings.name_suffix | escape }}</span>{% endif -%}
+              </h3>
+              {%- if section.settings.show_chips and block.settings.chip != blank -%}
+                <p class="act-chip">{{ block.settings.chip | escape }}</p>
+              {%- endif -%}
+              {%- liquid
+                assign ingredient_copy = block.settings.text | strip
+
+                if ingredient_copy contains ';'
+                    assign closing_benefit = ingredient_copy | split: ';' | last | strip
+                else
+                    assign closing_benefit = ingredient_copy | split: '. ' | last | strip
+                endif
+
+                assign closing_size = closing_benefit | size
+                assign opening_size = ingredient_copy | size | minus: closing_size
+                assign opening_copy = ingredient_copy | slice: 0, opening_size
+            -%}
+
+                <p class="act-text">{{ opening_copy | escape | newline_to_br }}<span style="text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;">{{ closing_benefit | escape | newline_to_br }}</span></p>
+            </div>
+          </li>
+        {%- elsif block.type == 'review' -%}
+          {%- assign rating = block.settings.rating | plus: 0 -%}
+          <li class="act-card act-card--review" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>
+            <figure class="act-review">
+              <div class="act-review__stars" role="img" aria-label="Rated {{ rating }} out of 5">
+                {%- for i in (1..5) -%}
+                  <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path fill="{% if i <= rating %}{{ section.settings.star_color }}{% else %}rgba(255,255,255,.35){% endif %}" d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z"/></svg>
+                {%- endfor -%}
+              </div>
+              {%- if block.settings.title != blank -%}<p class="act-review__title">“{{ block.settings.title | escape }}”</p>{%- endif -%}
+              <blockquote class="act-review__text">{{ block.settings.text | escape | newline_to_br }}</blockquote>
+              <figcaption class="act-review__who">
+                {%- if block.settings.name != blank -%}<span class="act-review__name">{{ block.settings.name | escape }}</span>{%- endif -%}
+                {%- if block.settings.badge != blank -%}<span>{{ block.settings.badge | escape }}</span>{%- endif -%}
+              </figcaption>
+            </figure>
+          </li>
+        {%- endif -%}
+      {%- endfor -%}
+    </ul>
+
+    {%- if slide_count > 1 -%}
+      <div class="act-controls" hidden>
+        <button type="button" class="act-arrow act-arrow--prev" aria-label="Previous ingredient" aria-controls="{{ sid }}-track" disabled>
+          <span><svg viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M12.5 3.5L6 10l6.5 6.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <button type="button" class="act-arrow act-arrow--next" aria-label="Next ingredient" aria-controls="{{ sid }}-track">
+          <span><svg viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M7.5 3.5L14 10l-6.5 6.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+      </div>
+    {%- endif -%}
+    <p class="act-sr-only" data-act-status role="status" aria-live="polite" aria-atomic="true"></p>
+
+    {%- if section.settings.show_below_review and section.settings.below_review_text != blank -%}
+      {%- assign br_rating = section.settings.below_review_rating | plus: 0 -%}
+      <figure class="act-below-review">
+        <div class="act-below-review__stars" role="img" aria-label="Rated {{ br_rating }} out of 5">
+          {%- for i in (1..5) -%}
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path fill="{% if i <= br_rating %}{{ section.settings.star_color }}{% else %}#d6dcdc{% endif %}" d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z"/></svg>
+          {%- endfor -%}
+        </div>
+        <blockquote class="act-below-review__text">“{{ section.settings.below_review_text | escape }}”</blockquote>
+        <figcaption class="act-below-review__who">
+          {%- if section.settings.below_review_name != blank -%}<span class="act-below-review__name">{{ section.settings.below_review_name | escape }}</span>{%- endif -%}
+          {%- if section.settings.below_review_badge != blank -%}<span>{{ section.settings.below_review_badge | escape }}</span>{%- endif -%}
+        </figcaption>
+      </figure>
+    {%- endif -%}
+
+    {%- if section.settings.cta_text != blank -%}
+      <div class="act-cta-wrap">
+        {%- if section.settings.cta_link != blank -%}
+          <a href="{{ section.settings.cta_link | escape }}" class="act-cta">{{ section.settings.cta_text | escape }}</a>
+        {%- else -%}
+          <button type="button" class="act-cta" data-act-buy>{{ section.settings.cta_text | escape }}</button>
+        {%- endif -%}
+        {%- if section.settings.guarantee_text != blank -%}
+          <p class="act-guarantee">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M10 1.8l6.5 2.5v5c0 4.2-2.8 7.4-6.5 8.9-3.7-1.5-6.5-4.7-6.5-8.9v-5z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M7 10l2.2 2.2L13.3 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>{{ section.settings.guarantee_text | escape }}</span>
+          </p>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+  </div>
+</lib-ingredients>
+
+<script>
+(function () {
+  if (customElements.get('lib-ingredients')) return;
+  customElements.define('lib-ingredients', class extends HTMLElement {
+    connectedCallback() {
+      this.initFrame = requestAnimationFrame(() => this.init());
+    }
+    disconnectedCallback() {
+      cancelAnimationFrame(this.initFrame);
+      cancelAnimationFrame(this.frame);
+      if (this.events) this.events.abort();
+      if (this.observer) this.observer.disconnect();
+    clearTimeout(this.settle);
+    }
+    init() {
+      if (this.events) this.events.abort();
+      if (this.observer) this.observer.disconnect();
+      this.track = this.querySelector('.act-track');
+      this.cards = Array.from(this.querySelectorAll('.act-card'));
+      if (!this.track || !this.cards.length) return;
+      this.prev = this.querySelector('.act-arrow--prev');
+      this.next = this.querySelector('.act-arrow--next');
+      this.controls = this.querySelector('.act-controls');
+      this.status = this.querySelector('[data-act-status]');
+      this.events = new AbortController();
+      const options = { signal: this.events.signal };
+      const queue = () => {
+        cancelAnimationFrame(this.frame);
+        this.frame = requestAnimationFrame(() => this.update());
+      };
+        this.track.addEventListener('scroll', () => {
+        queue();
+        clearTimeout(this.settle);
+        if (!this.touching) this.settle = setTimeout(() => this.straighten(), 150);
+      }, { ...options, passive: true });
+      this.track.addEventListener('touchstart', () => { this.touching = true; clearTimeout(this.settle); }, { ...options, passive: true });
+      this.track.addEventListener('touchend', () => {
+        this.touching = false;
+        this.settle = setTimeout(() => this.straighten(), 150);
+      }, { ...options, passive: true });
+      this.track.addEventListener('keydown', (event) => {
+        if (event.target !== this.track) return;
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        if (event.key === 'Home') this.go(0);
+        else if (event.key === 'End') this.go(this.cards.length - 1);
+        else this.move(event.key === 'ArrowLeft' ? -1 : 1);
+      }, options);
+      if (this.prev) this.prev.addEventListener('click', () => this.move(-1), options);
+      if (this.next) this.next.addEventListener('click', () => this.move(1), options);
+      this.querySelectorAll('img').forEach((img) => img.addEventListener('load', queue, options));
+      const buy = this.querySelector('[data-act-buy]');
+      if (buy) buy.addEventListener('click', () => {
+        const bundle = document.getElementById('bundle');
+        if (bundle) { bundle.scrollIntoView({ behavior: this.behavior(), block: 'start' }); return; }
+        const forms = Array.from(document.querySelectorAll('form[action*="/cart/add"]'));
+        const form = forms.find((candidate) => candidate.getClientRects().length);
+        if (!form) return;
+        const target = form.querySelector('[name="add"], [type="submit"]') || form;
+        target.scrollIntoView({ behavior: this.behavior(), block: 'center' });
+        target.focus({ preventScroll: true });
+      }, options);
+      document.addEventListener('shopify:block:select', (event) => {
+        const index = this.cards.findIndex((card) => card.dataset.blockId === String(event.detail?.blockId));
+        if (index >= 0) this.go(index);
+      }, options);
+      if ('ResizeObserver' in window) {
+        this.observer = new ResizeObserver(queue);
+        this.observer.observe(this.track);
+      } else {
+        window.addEventListener('resize', queue, options);
+      }
+      if (document.fonts) document.fonts.ready.then(() => { if (this.isConnected) queue(); });
+      this.update();
+    }
+    straighten() {
+      const i = this.index();
+      const off = Math.abs(this.cards[i].getBoundingClientRect().left - this.track.getBoundingClientRect().left);
+      const max = this.track.scrollWidth - this.track.clientWidth;
+      if (off > 2 && this.track.scrollLeft < max - 2) this.go(i);
+    }
+    behavior() { return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; }
+    index() {
+      const start = this.track.getBoundingClientRect().left;
+      let nearest = 0;
+      let distance = Infinity;
+      this.cards.forEach((card, i) => {
+        const delta = Math.abs(card.getBoundingClientRect().left - start);
+        if (delta < distance) { distance = delta; nearest = i; }
+      });
+      return nearest;
+    }
+    go(index) {
+      const card = this.cards[Math.max(0, Math.min(index, this.cards.length - 1))];
+      const delta = card.getBoundingClientRect().left - this.track.getBoundingClientRect().left;
+      const max = Math.max(0, this.track.scrollWidth - this.track.clientWidth);
+      this.track.scrollTo({ left: Math.max(0, Math.min(this.track.scrollLeft + delta, max)), behavior: this.behavior() });
+    }
+    move(direction) { this.go(this.index() + direction); }
+    update() {
+      const max = Math.max(0, this.track.scrollWidth - this.track.clientWidth);
+      if (this.prev) this.prev.disabled = this.track.scrollLeft <= 2;
+      if (this.next) this.next.disabled = this.track.scrollLeft >= max - 2;
+      if (this.controls) this.controls.hidden = max <= 2;
+      const bounds = this.track.getBoundingClientRect();
+      const visible = this.cards.filter((card) => {
+        const rect = card.getBoundingClientRect();
+        return rect.right > bounds.left + 2 && rect.left < bounds.right - 2;
+      });
+      if (this.status && visible.length) {
+        const first = this.cards.indexOf(visible[0]) + 1;
+        const last = this.cards.indexOf(visible[visible.length - 1]) + 1;
+        const text = (first === last ? 'Slide ' + first : 'Slides ' + first + ' to ' + last) + ' of ' + this.cards.length;
+        if (this.status.textContent !== text) this.status.textContent = text;
+      }
+    }
+  });
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Lib Ingredients",
+  "tag": "div",
+  "class": "lib-pdp-actives",
+  "max_blocks": 24,
+  "settings": [
+    {
+      "type": "header",
+      "content": "Heading"
+    },
+    {
+      "type": "text",
+      "id": "headline_highlight",
+      "label": "Highlighted words",
+      "default": "What’s Inside"
+    },
+    {
+      "type": "text",
+      "id": "headline_main",
+      "label": "Remaining headline",
+      "default": "And Why"
+    },
+    {
+      "type": "text",
+      "id": "subheadline",
+      "label": "Subheading",
+      "default": "Each ingredient and what it does for you.",
+      "info": "Leave empty to hide."
+    },
+    {
+      "type": "header",
+      "content": "Card details"
+    },
+    {
+      "type": "paragraph",
+      "content": "Drag blocks to reorder. Each ingredient is its own slide."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_tags",
+      "label": "Show outcome labels",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "show_chips",
+      "label": "Show research chips",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "show_below_review",
+      "label": "Show review below carousel",
+      "default": false
+    },
+    {
+      "type": "textarea",
+      "id": "below_review_text",
+      "label": "Review",
+      "info": "Leave empty to hide."
+    },
+    {
+      "type": "text",
+      "id": "below_review_name",
+      "label": "Name + age",
+      "info": "e.g. Carol T., 54"
+    },
+    {
+      "type": "range",
+      "id": "below_review_rating",
+      "label": "Stars",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "default": 5
+    },
+    {
+      "type": "text",
+      "id": "below_review_badge",
+      "label": "Badge"
+    },
+    {
+      "type": "header",
+      "content": "Button"
+    },
+    {
+      "type": "text",
+      "id": "cta_text",
+      "label": "Button text",
+      "default": "Try It Risk-Free"
+    },
+    {
+      "type": "url",
+      "id": "cta_link",
+      "label": "Button link",
+      "info": "If empty, scrolls to the first product purchase form."
+    },
+    {
+      "type": "text",
+      "id": "guarantee_text",
+      "label": "Guarantee line",
+      "default": "30-Day Money-Back Guarantee",
+      "info": "Leave empty to hide."
+    },
+    {
+      "type": "header",
+      "content": "Typography"
+    },
+    {
+      "type": "range",
+      "id": "headline_size_mobile",
+      "label": "Heading (mobile)",
+      "min": 20,
+      "max": 36,
+      "step": 1,
+      "unit": "px",
+      "default": 26
+    },
+    {
+      "type": "range",
+      "id": "headline_size_desktop",
+      "label": "Heading (desktop)",
+      "min": 24,
+      "max": 48,
+      "step": 1,
+      "unit": "px",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "name_size_mobile",
+      "label": "Ingredient (mobile)",
+      "min": 16,
+      "max": 26,
+      "step": 1,
+      "unit": "px",
+      "default": 18
+    },
+    {
+      "type": "range",
+      "id": "name_size_desktop",
+      "label": "Ingredient (desktop)",
+      "min": 16,
+      "max": 26,
+      "step": 1,
+      "unit": "px",
+      "default": 19
+    },
+    {
+      "type": "header",
+      "content": "Images"
+    },
+    {
+      "type": "select",
+      "id": "image_fit",
+      "label": "Image fit",
+      "options": [
+        {
+          "value": "cover",
+          "label": "Fill (crop to fit)"
+        },
+        {
+          "value": "contain",
+          "label": "Fit whole image"
+        }
+      ],
+      "default": "cover"
+    },
+    {
+      "type": "paragraph",
+      "content": "Wide images match the reference proportions: approximately 2.25:1 on mobile. Uploaded block images take priority over the existing image URLs."
+    },
+    {
+      "type": "header",
+      "content": "Spacing"
+    },
+    {
+      "type": "range",
+      "id": "pad_mobile",
+      "label": "Section padding (mobile)",
+      "min": 20,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "pad_desktop",
+      "label": "Section padding (desktop)",
+      "min": 20,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 60
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "image_bg",
+      "label": "Image background",
+      "default": "#f4f8f8"
+    },
+    {
+      "type": "color",
+      "id": "section_bg",
+      "label": "Section background",
+      "default": "#edf4f5"
+    },
+    {
+      "type": "color",
+      "id": "heading_color",
+      "label": "Headings",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Body text",
+      "default": "#171c1d"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Accent (highlight and arrows)",
+      "default": "#607a7c"
+    },
+    {
+      "type": "color",
+      "id": "highlight_text",
+      "label": "Highlight text",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "card_bg",
+      "label": "Card background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "card_border",
+      "label": "Card border",
+      "default": "#607a7c"
+    },
+    {
+      "type": "color",
+      "id": "chip_bg",
+      "label": "Research chip background",
+      "default": "#f4f8f8"
+    },
+    {
+      "type": "color",
+      "id": "chip_border",
+      "label": "Research chip border",
+      "default": "#c9d3d4"
+    },
+    {
+      "type": "color",
+      "id": "chip_text",
+      "label": "Research chip text",
+      "default": "#3b4f50"
+    },
+    {
+      "type": "color",
+      "id": "review_bg",
+      "label": "Review slide background",
+      "default": "#607a7c"
+    },
+    {
+      "type": "color",
+      "id": "review_text",
+      "label": "Review slide text",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "star_color",
+      "label": "Stars",
+      "default": "#ffc032"
+    },
+    {
+      "type": "color",
+      "id": "button_bg",
+      "label": "Button background",
+      "default": "#607a7c"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Button text",
+      "default": "#ffffff"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "active",
+      "name": "Active",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image",
+          "info": "Takes priority over the URL below."
+        },
+        {
+          "type": "text",
+          "id": "image_url",
+          "label": "Image URL (fallback)"
+        },
+        {
+          "type": "text",
+          "id": "tag",
+          "label": "Outcome tag",
+          "info": "Optional. Leave empty to hide."
+        },
+        {
+          "type": "text",
+          "id": "name",
+          "label": "Ingredient name (bold)",
+          "default": "Ingredient"
+        },
+        {
+          "type": "text",
+          "id": "name_suffix",
+          "label": "Dose (shown in teal)",
+          "info": "e.g. (0.5%)"
+        },
+        {
+          "type": "text",
+          "id": "chip",
+          "label": "Research chip",
+          "info": "Optional short proof. Leave empty to hide."
+        },
+        {
+          "type": "textarea",
+          "id": "text",
+          "label": "Copy",
+          "default": "What it does and the proof behind it."
+        }
+      ]
+    },
+    {
+      "type": "review",
+      "name": "Review slide",
+      "settings": [
+        {
+          "type": "range",
+          "id": "rating",
+          "label": "Stars",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 5
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Quote title (bold)"
+        },
+        {
+          "type": "textarea",
+          "id": "text",
+          "label": "Review",
+          "default": "Review text."
+        },
+        {
+          "type": "text",
+          "id": "name",
+          "label": "Name + age"
+        },
+        {
+          "type": "text",
+          "id": "badge",
+          "label": "Badge",
+          "default": "Verified purchase"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Lib Ingredients",
+      "blocks": [
+        {
+          "type": "active",
+          "settings": {
+            "name": "Ingredient",
+            "name_suffix": "(amount)",
+            "text": "What it is and the proof behind it; the benefit your customer gets."
+          }
+        },
+        {
+          "type": "active",
+          "settings": {
+            "name": "Ingredient",
+            "name_suffix": "(amount)",
+            "text": "What it is and the proof behind it; the benefit your customer gets."
+          }
+        },
+        {
+          "type": "active",
+          "settings": {
+            "name": "Ingredient",
+            "name_suffix": "(amount)",
+            "text": "What it is and the proof behind it; the benefit your customer gets."
+          }
+        },
+        {
+          "type": "active",
+          "settings": {
+            "name": "Ingredient",
+            "name_suffix": "(amount)",
+            "text": "What it is and the proof behind it; the benefit your customer gets."
+          }
+        },
+        {
+          "type": "active",
+          "settings": {
+            "name": "Ingredient",
+            "name_suffix": "(amount)",
+            "text": "What it is and the proof behind it; the benefit your customer gets."
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}
